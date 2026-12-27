@@ -504,6 +504,59 @@ function studentLogout(){
  studentCode="";
  studentEmail="";
  show("home");
+} 
+ async function restoreStudentSession() {
+  const refreshToken = localStorage.getItem("student_refresh_token");
+
+  if (!refreshToken) return;
+
+  try {
+    const response = await fetch("/api/refresh", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        refresh_token: refreshToken
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      localStorage.removeItem("student_access_token");
+      localStorage.removeItem("student_refresh_token");
+      return;
+    }
+
+    localStorage.setItem("student_access_token", data.access_token);
+    localStorage.setItem("student_refresh_token", data.refresh_token);
+
+    const metadata = data.user?.user_metadata || {};
+
+    if (metadata.full_name) {
+      localStorage.setItem("student_name", metadata.full_name);
+    }
+
+    if (metadata.current_class) {
+      localStorage.setItem("student_grade", metadata.current_class);
+    }
+
+    if (data.user?.email) {
+      localStorage.setItem("student_email", data.user.email);
+    }
+
+    openStudentDashboard();
+
+  } catch (error) {
+    console.error("SESSION RESTORE ERROR:", error);
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", restoreStudentSession);
+} else {
+  restoreStudentSession();
 }
 </script>
 </body>
