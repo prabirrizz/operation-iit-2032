@@ -55,13 +55,14 @@ export default async function handler(req, res) {
       });
     }
 
-    const accessCode = crypto.randomBytes(8).toString("hex").toUpperCase();
-    const accessCodeHash = crypto
-      .createHash("sha256")
-      .update(accessCode)
-      .digest("hex");
 
-   
+const accessCode = crypto.randomBytes(8).toString("hex").toUpperCase();
+
+const accessCodeHash = crypto
+  .createHash("sha256")
+  .update(accessCode)
+  .digest("hex");
+
 const existingResponse = await fetch(
   `${process.env.SUPABASE_URL}/rest/v1/students?user_id=eq.${user.id}&select=user_id`,
   {
@@ -75,6 +76,59 @@ const existingResponse = await fetch(
 const existingStudents = await existingResponse.json();
 
 if (!existingResponse.ok) {
+  return res.status(500).json({
+    error: "Could not check student registration."
+  });
+}
+
+let saveResponse;
+
+if (existingStudents.length > 0) {
+  saveResponse = await fetch(
+    `${process.env.SUPABASE_URL}/rest/v1/students?user_id=eq.${user.id}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": process.env.SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        current_class: grade,
+        access_code_hash: accessCodeHash
+      })
+    }
+  );
+} else {
+  saveResponse = await fetch(
+    `${process.env.SUPABASE_URL}/rest/v1/students`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": process.env.SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        user_id: user.id,
+        current_class: grade,
+        access_code_hash: accessCodeHash
+      })
+    }
+  );
+}
+
+if (!saveResponse.ok) {
+  const dbError = await saveResponse.text();
+  console.error("STUDENT SAVE FAILED:", saveResponse.status, dbError);
+
+  return res.status(500).json({
+    error: "Student record could not be saved. Please contact the administrator."
+  });
+}
+
   return res.status(500).json({
     error: "Could not check student registration."
   });
