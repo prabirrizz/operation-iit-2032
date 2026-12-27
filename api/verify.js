@@ -1,4 +1,4 @@
-
+ 
 import crypto from "crypto";
 
 export default async function handler(req, res) {
@@ -81,6 +81,26 @@ if (!existingResponse.ok) {
 }
 
 if (!existingStudents.length) {
+
+const existingResponse = await fetch(
+  `${process.env.SUPABASE_URL}/rest/v1/students?user_id=eq.${user.id}&select=user_id`,
+  {
+    headers: {
+      "apikey": process.env.SUPABASE_SERVICE_ROLE_KEY,
+      "Authorization": `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`
+    }
+  }
+);
+
+const existingStudents = await existingResponse.json();
+
+if (!existingResponse.ok) {
+  return res.status(500).json({
+    error: "Could not check student registration."
+  });
+}
+
+if (!existingStudents.length) {
   const insertResponse = await fetch(
     `${process.env.SUPABASE_URL}/rest/v1/students`,
     {
@@ -100,6 +120,12 @@ if (!existingStudents.length) {
   );
 
   if (!insertResponse.ok) {
+    return res.status(500).json({
+      error: "Student record creation failed."
+    });
+  }
+}
+
     return res.status(500).json({
       error: "Student record creation failed."
     });
