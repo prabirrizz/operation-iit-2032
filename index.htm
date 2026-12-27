@@ -188,6 +188,48 @@ async function verifyStudent(){
 
 function copyCode(){
  if(studentCode) navigator.clipboard.writeText(studentCode);
+} 
+ function openStudentDashboard(){
+  document.getElementById("success").classList.add("hidden");
+  document.getElementById("studentDashboard").classList.remove("hidden");
+
+  const token = sessionStorage.getItem("student_access_token");
+
+  if(!token){
+    alert("Session expired. Please register again.");
+    return;
+  }
+
+  document.getElementById("studentName").textContent =
+    "Welcome, Student!";
+
+  document.getElementById("studentClass").textContent =
+    "Registration verified";
+}
+
+function markAttendance(){
+  const today = new Date().toLocaleDateString("en-IN");
+
+  document.getElementById("attendanceStatus").textContent =
+    "ATTENDANCE MARKED — " + today;
+
+  const button = document.querySelector(
+    "#studentDashboard button[onclick='markAttendance()']"
+  );
+
+  button.disabled = true;
+  button.textContent = "ATTENDANCE MARKED";
+}
+
+function studentLogout(){
+  sessionStorage.removeItem("student_access_token");
+  sessionStorage.removeItem("student_refresh_token");
+
+  document.getElementById("studentDashboard").classList.add("hidden");
+  document.getElementById("success").classList.add("hidden");
+
+  alert("You have been logged out.");
+  location.reload();
 }
 </script>
 </body>
