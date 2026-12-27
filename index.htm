@@ -6,315 +6,496 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OPERATION IIT 2032</title>
 <style>
+:root{
+ --bg:#0b100b;--panel:#151e14;--panel2:#1c2919;
+ --olive:#75894b;--gold:#d7bd78;--text:#f2f3e9;
+ --muted:#9ba691;--border:#35442d;--red:#d58b78;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#10170f;color:#f1f2e9;font-family:Arial,sans-serif}
-header{padding:20px 7%;border-bottom:1px solid #536044;display:flex;justify-content:space-between}
-.logo{color:#d5bd76;font-weight:bold;letter-spacing:2px}
-main{width:min(650px,92%);margin:55px auto}
-h1{text-align:center;font-size:clamp(30px,6vw,48px)}
-.sub{text-align:center;color:#aab29e;line-height:1.6}
-.panel{background:#1b2619;border:1px solid #526044;border-radius:13px;padding:25px;margin-top:25px}
-h2{color:#d5bd76}
-input,select{width:100%;padding:14px;margin:9px 0;background:#10170f;color:white;border:1px solid #59674b;border-radius:6px}
-button{width:100%;padding:14px;margin-top:12px;background:#687b42;color:white;border:0;border-radius:6px;font-weight:bold;cursor:pointer}
-button:hover{background:#829653}
-.secondary{background:#303d2b}
-.hidden{display:none}
-#message{margin-top:15px;color:#d5bd76;line-height:1.5;overflow-wrap:anywhere}
-.code{font-size:23px;letter-spacing:3px;color:#d5bd76;overflow-wrap:anywhere}
-footer{text-align:center;color:#7e8873;padding:30px;font-size:12px}
+body{margin:0;background:var(--bg);color:var(--text);
+ font-family:Inter,Arial,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;transition:.22s ease}
+button:hover{transform:translateY(-2px);filter:brightness(1.15)}
+button:active{transform:scale(.98)}
+.hidden{display:none!important}
+header{height:72px;padding:0 5%;display:flex;align-items:center;
+ justify-content:space-between;border-bottom:1px solid var(--border);
+ background:#10170f;position:sticky;top:0;z-index:10}
+.logo{font-weight:900;letter-spacing:2px;color:var(--gold)}
+.header-right{display:flex;align-items:center;gap:15px}
+.tag{font-size:11px;color:var(--muted);letter-spacing:2px}
+.profile-btn{width:43px;height:43px;border-radius:50%;border:1px solid var(--gold);
+ background:var(--panel2);color:var(--gold);font-weight:bold}
+main{width:min(1150px,94%);margin:35px auto 70px}
+h1{font-size:clamp(30px,5vw,49px);margin:10px 0}
+h2{color:var(--gold);margin-top:0}
+h3{font-size:15px;letter-spacing:.5px}
+p{line-height:1.6}
+.muted{color:var(--muted)}
+.eyebrow{color:var(--gold);font-size:11px;letter-spacing:3px;font-weight:bold}
+.hero{text-align:center;padding:30px 10px}
+.hero p{color:var(--muted)}
+.panel,.card{background:var(--panel);border:1px solid var(--border);
+ border-radius:15px;padding:23px;margin:17px 0}
+.card{margin:0;transition:.25s}
+.card:hover{border-color:#829653;transform:translateY(-3px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px}
+button.primary,.primary{background:linear-gradient(135deg,#849b53,#536a35);
+ color:white;border:1px solid #91a660}
+button.secondary{background:#293625;color:var(--text);border:1px solid var(--border)}
+button.ghost{background:transparent;color:var(--gold);border:1px solid var(--border)}
+button{padding:13px 17px;border-radius:9px;font-weight:700}
+.wide{width:100%;margin-top:10px}
+input,select,textarea{width:100%;padding:13px;margin:7px 0 13px;
+ border:1px solid var(--border);border-radius:8px;background:#0d140c;color:white}
+textarea{min-height:100px;resize:vertical}
+label{display:block;color:#cbd1c2;font-size:14px;margin:10px 0}
+input[type=checkbox]{width:auto;margin-right:9px;accent-color:#849b53}
+.notice{color:var(--gold);font-size:13px;line-height:1.5}
+.code{font-size:22px;letter-spacing:3px;color:var(--gold);overflow-wrap:anywhere}
+.status{display:inline-block;border:1px solid var(--border);border-radius:20px;
+ padding:6px 10px;color:#b9ca91;font-size:11px}
+.bar{height:8px;background:#293326;border-radius:20px;overflow:hidden;margin:12px 0}
+.bar span{display:block;height:100%;width:0;background:var(--olive);transition:width .5s}
+.dashboard-head{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.nav button{font-size:12px;padding:11px 13px}
+.nav button.active{background:var(--olive);color:white}
+.section{animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.metric{font-size:29px;color:var(--gold);font-weight:bold}
+.small{font-size:12px;color:var(--muted)}
+.month{display:grid;grid-template-columns:90px 1fr;gap:12px;
+ padding:13px 0;border-bottom:1px solid var(--border);align-items:center}
+.month strong{color:var(--gold)}
+.task{padding:12px;border:1px solid var(--border);border-radius:9px;margin:8px 0}
+.modal{position:fixed;inset:0;background:#000b;z-index:30;display:grid;
+ place-items:center;padding:15px}
+.modal-box{width:min(520px,100%);max-height:85vh;overflow:auto;
+ background:var(--panel);border:1px solid var(--gold);border-radius:16px;padding:25px}
+footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
+@media(max-width:600px){
+ header{padding:0 4%}.tag{display:none}
+ main{margin-top:20px}.panel{padding:17px}
+ .month{grid-template-columns:65px 1fr}
+}
 </style>
 </head>
 <body>
+
 <header>
- <div class="logo">OII 2032</div>
- <div>MISSION CONTROL</div>
+ <div class="logo">OII <span style="color:white">2032</span></div>
+ <div class="header-right">
+  <span class="tag">MISSION CONTROL</span>
+  <button id="profileButton" class="profile-btn hidden" onclick="openProfile()">ST</button>
+ </div>
 </header>
 
 <main>
- <h1>OPERATION IIT 2032</h1>
- <p class="sub">Academic Preparation & Performance Management System</p>
-
- <section id="home" class="panel">
+<section id="home" class="section">
+ <div class="hero">
+  <div class="eyebrow">ACADEMIC MISSION MANAGEMENT</div>
+  <h1>OPERATION IIT 2032</h1>
+  <p>Your academic preparation. Organised, monitored and improved.</p>
+ </div>
+ <div class="panel">
   <h2>SELECT ACCESS MODE</h2>
-  <button onclick="show('student')">STUDENT MODE</button>
-  <button class="secondary" onclick="show('mentor')">MENTOR MODE</button>
- </section>
-
- <section id="student" class="panel hidden">
-  <h2>STUDENT REGISTRATION</h2>
-  <input id="name" placeholder="Full name">
-  <input id="email" type="email" placeholder="Email address">
-  <select id="grade">
-   <option value="">Select current class</option>
-   <option value="7">Class 7</option>
-   <option value="8">Class 8</option>
-   <option value="9">Class 9</option>
-   <option value="10">Class 10</option>
-   <option value="11">Class 11</option>
-   <option value="12">Class 12</option>
-  </select>
-  <button onclick="registerStudent()">SEND VERIFICATION CODE</button>
-  <div id="registerMessage"></div>
-  <button class="secondary" onclick="show('home')">BACK</button>
- </section>
-
- <section id="verify" class="panel hidden">
-  <h2>EMAIL VERIFICATION</h2>
-  <p>Enter the eight-digit code sent to your email.</p>
-  <input id="otp" inputmode="numeric" maxlength="8" placeholder="Eight-digit code">
-  <button onclick="verifyStudent()">VERIFY EMAIL</button>
-  <div id="verifyMessage"></div>
- </section>
-
-<section id="success" class="panel hidden">
-  <h2>REGISTRATION COMPLETE</h2>
-  <p>Your Student Access Code:</p>
-  <div id="accessCode" class="code"></div>
-  <p>Save this code privately and share it only with your authorised mentor.</p>
-  <button onclick="copyCode()">COPY ACCESS CODE</button>
-  <button onclick="openStudentDashboard()">OPEN STUDENT DASHBOARD</button>
-</section>
-
-<section id="studentDashboard" class="panel hidden">
-  <h2>STUDENT COMMAND CENTER</h2>
-  <p>OPERATION IIT 2032</p>
-
-  <div class="code">
-    STUDENT STATUS: ACTIVE
+  <div class="grid">
+   <button class="primary wide" onclick="show('student')">STUDENT MODE →</button>
+   <button class="secondary wide" onclick="show('mentor')">MENTOR MODE →</button>
   </div>
-
-  <h3>MY ACADEMIC PROFILE</h3>
-  <p id="studentName">Student</p>
-  <p id="studentClass">Class: Loading...</p>
-
-  <h3>MY STUDY CHECKLIST</h3>
-  <label><input type="checkbox"> Mathematics — Concept study</label>
-  <label><input type="checkbox"> Mathematics — Practice</label>
-  <label><input type="checkbox"> Science — Concept study</label>
-  <label><input type="checkbox"> Science — Practice</label>
-  <label><input type="checkbox"> Revision of previous topics</label>
-
-  <h3>MENTOR INSTRUCTIONS</h3>
-  <p id="mentorInstructions">No instructions received yet.</p>
-
-  <h3>DAILY STATUS</h3>
-  <p id="dailyStatus">Awaiting mentor's day plan.</p>
-
-  <h3>ATTENDANCE</h3>
-  <p>Mark your attendance when you begin your study day.</p>
-  <button onclick="markAttendance()">MARK TODAY'S ATTENDANCE</button>
-  <p id="attendanceStatus">Not marked today.</p>
-
-  <button onclick="studentLogout()">LOG OUT</button>
+ </div>
 </section>
 
-<section id="mentor" class="panel hidden">
-  <h2>MENTOR ACCESS</h2>
-  <p>MENTOR / INSTRUCTOR: FATHER</p>
-
-  <input
-    id="mentorAccessCode"
-    placeholder="Student Access Code"
-    autocomplete="off"
-  >
-
-  <input
-    id="mentorEmail"
-    type="email"
-    placeholder="Your registered mentor email"
-  >
-
-  <button onclick="requestMentorOTP()">
-    VERIFY STUDENT & SEND OTP
-  </button>
-
-  <div id="mentorMessage"></div>
-
-  <button class="secondary" onclick="show('home')">
-    BACK
-  </button>
+<section id="student" class="panel hidden section">
+ <div class="eyebrow">NEW STUDENT</div>
+ <h2>STUDENT REGISTRATION</h2>
+ <input id="name" placeholder="Full name" autocomplete="name">
+ <input id="email" type="email" placeholder="Email address" autocomplete="email">
+ <select id="grade">
+  <option value="">Select current class</option>
+  <option value="7">Class 7</option><option value="8">Class 8</option>
+  <option value="9">Class 9</option><option value="10">Class 10</option>
+  <option value="11">Class 11</option><option value="12">Class 12</option>
+ </select>
+ <button class="primary wide" onclick="registerStudent()">SEND VERIFICATION CODE</button>
+ <p id="registerMessage" class="notice"></p>
+ <button class="ghost wide" onclick="show('home')">BACK</button>
 </section>
 
-<section id="mentorVerify" class="panel hidden">
-  <h2>MENTOR EMAIL VERIFICATION</h2>
-  <p>Enter the eight-digit OTP sent to your email.</p>
-
-  <input
-    id="mentorOTP"
-    inputmode="numeric"
-    maxlength="8"
-    placeholder="Eight-digit OTP"
-  >
-
-  <button onclick="verifyMentor()">
-    VERIFY MENTOR
-  </button>
-
-  <div id="mentorVerifyMessage"></div>
+<section id="verify" class="panel hidden section">
+ <div class="eyebrow">IDENTITY VERIFICATION</div>
+ <h2>VERIFY YOUR EMAIL</h2>
+ <p class="muted">Enter the eight-digit code sent to your email.</p>
+ <input id="otp" inputmode="numeric" maxlength="8" placeholder="Eight-digit code">
+ <button class="primary wide" onclick="verifyStudent()">VERIFY EMAIL</button>
+ <p id="verifyMessage" class="notice"></p>
 </section>
 
-<section id="mentorDashboard" class="panel hidden">
-  <h2>MENTOR COMMAND CENTER</h2>
-  <p>OPERATION IIT 2032</p>
+<section id="success" class="panel hidden section">
+ <div class="eyebrow">REGISTRATION SUCCESSFUL</div>
+ <h2>WELCOME TO THE MISSION</h2>
+ <p>Your student account has been verified.</p>
+ <p class="notice">Your Student Access Code is available in Profile → Access & Security.</p>
+ <button class="primary wide" onclick="openStudentDashboard()">OPEN STUDENT COMMAND CENTER</button>
+</section>
 
-  <h3>STUDENT PROFILE</h3>
-  <p id="mentorStudentProfile">Loading student profile...</p>
+<section id="studentDashboard" class="hidden section">
+ <div class="dashboard-head">
+  <div>
+   <div class="eyebrow">STUDENT COMMAND CENTER</div>
+   <h1 style="font-size:30px">Welcome, <span id="studentName">Student</span></h1>
+   <p class="muted" id="studentClass">Academic profile</p>
+  </div>
+  <span class="status">● ACCOUNT ACTIVE</span>
+ </div>
 
+ <div class="nav">
+  <button class="active" onclick="studentTab('overview',this)">OVERVIEW</button>
+  <button onclick="studentTab('syllabus',this)">SYLLABUS</button>
+  <button onclick="studentTab('planner',this)">YEARLY PLAN</button>
+  <button onclick="studentTab('studyai',this)">AI STUDY</button>
+  <button onclick="studentTab('materials',this)">LIBRARY</button>
+  <button onclick="studentTab('attendance',this)">ATTENDANCE</button>
+ </div>
+
+ <div id="overview" class="student-tab section">
+  <div class="grid">
+   <div class="card"><div class="small">SYLLABUS PROGRESS</div><div class="metric" id="progressNumber">0%</div><div class="bar"><span id="progressBar"></span></div></div>
+   <div class="card"><div class="small">CURRENT CLASS</div><div class="metric" id="overviewGrade">—</div><p class="small">Academic level</p></div>
+   <div class="card"><div class="small">TASKS COMPLETED</div><div class="metric" id="taskCount">0</div><p class="small">On this device</p></div>
+  </div>
+  <div class="panel">
+   <h2>MISSION BRIEFING</h2>
+   <p id="dailyStatus">Awaiting mentor's day plan.</p>
+   <h3>MENTOR INSTRUCTIONS</h3>
+   <p id="mentorInstructions" class="muted">No instructions received yet.</p>
+  </div>
+  <div class="grid">
+   <button class="primary" onclick="studentTab('syllabus')">OPEN STUDY CHECKLIST</button>
+   <button class="secondary" onclick="studentTab('studyai')">OPEN AI STUDY ASSISTANT</button>
+  </div>
+ </div>
+
+ <div id="syllabus" class="student-tab hidden section">
+  <div class="panel">
+   <h2>ACADEMIC CHECKLIST</h2>
+   <p class="muted">Track your topics as you study. This starter checklist is editable and saved in this browser.</p>
+   <div id="checklist"></div>
+   <p class="notice">The complete grade-wise NCERT/JEE chapter database still needs to be added.</p>
+  </div>
+ </div>
+
+ <div id="planner" class="student-tab hidden section">
+  <div class="panel">
+   <h2>MY YEARLY PLANNER</h2>
+   <p class="muted">A simple month-by-month view. Your mentor can later approve and customise these targets.</p>
+   <div id="yearPlan"></div>
+   <p class="notice">AI-generated yearly plans will appear here after the AI backend is connected.</p>
+  </div>
+ </div>
+
+ <div id="studyai" class="student-tab hidden section">
+  <div class="panel">
+   <div class="eyebrow">INTELLIGENT STUDY SUPPORT</div>
+   <h2>AI STUDY ASSISTANT</h2>
+   <p>Plan your learning, understand topics, organise revision and review your progress.</p>
+   <div class="task">
+    <strong>What the assistant will do</strong>
+    <p class="muted">Study guidance · Chapter breakdown · Revision suggestions · Progress-based recommendations</p>
+   </div>
+   <textarea id="aiQuestion" placeholder="Ask for study guidance or describe a topic you need help planning..."></textarea>
+   <button class="primary wide" onclick="aiNotice()">ASK STUDY ASSISTANT</button>
+   <p id="aiMessage" class="notice">AI connection is not configured yet. This panel is ready for the AI backend.</p>
+  </div>
+ </div>
+
+ <div id="materials" class="student-tab hidden section">
+  <div class="panel">
+   <h2>STUDY MATERIAL LIBRARY</h2>
+   <div class="grid">
+    <div class="card"><h3>MENTOR UPLOADS</h3><p class="muted">Notes, PDFs, assignments and learning resources shared by your mentor.</p></div>
+    <div class="card"><h3>BUILT-IN LIBRARY</h3><p class="muted">Curated class-wise and subject-wise learning material.</p></div>
+    <div class="card"><h3>MY UPLOADS</h3><p class="muted">Your notes, solutions, projects and practice work.</p></div>
+   </div>
+   <p class="notice">File upload, storage and download connections still need backend implementation.</p>
+  </div>
+ </div>
+
+ <div id="attendance" class="student-tab hidden section">
+  <div class="panel">
+   <h2>ATTENDANCE & DISCIPLINE REGISTER</h2>
+   <p class="muted">Mark attendance when you begin your study day.</p>
+   <button class="primary wide" id="attendanceButton" onclick="markAttendance()">MARK TODAY'S ATTENDANCE</button>
+   <p id="attendanceStatus" class="notice">Not marked today.</p>
+   <p class="small">Attendance records will need database storage before mentors can see them.</p>
+  </div>
+ </div>
+</section>
+
+<section id="mentor" class="panel hidden section">
+ <div class="eyebrow">AUTHORISED INSTRUCTOR</div>
+ <h2>MENTOR ACCESS</h2>
+ <p class="muted">MENTOR / INSTRUCTOR: FATHER</p>
+ <input id="mentorAccessCode" placeholder="Student Access Code" autocomplete="off">
+ <input id="mentorEmail" type="email" placeholder="Registered mentor email">
+ <button class="primary wide" onclick="mentorNotice()">VERIFY STUDENT & SEND OTP</button>
+ <p id="mentorMessage" class="notice">Mentor verification backend is not connected yet.</p>
+ <button class="ghost wide" onclick="show('home')">BACK</button>
+</section>
+
+<section id="mentorVerify" class="panel hidden section">
+ <h2>MENTOR EMAIL VERIFICATION</h2>
+ <input id="mentorOTP" inputmode="numeric" maxlength="8" placeholder="Eight-digit OTP">
+ <button class="primary wide" onclick="mentorNotice()">VERIFY MENTOR</button>
+ <p id="mentorVerifyMessage" class="notice"></p>
+</section>
+
+<section id="mentorDashboard" class="hidden section">
+ <div class="eyebrow">MISSION CONTROL · MENTOR</div>
+ <h1 style="font-size:30px">MENTOR COMMAND CENTER</h1>
+ <div class="nav">
+  <button class="active" onclick="mentorTab('mentorOverview',this)">OVERVIEW</button>
+  <button onclick="mentorTab('mentorPlan',this)">YEARLY PLANNER</button>
+  <button onclick="mentorTab('mentorAI',this)">AI MENTOR</button>
+  <button onclick="mentorTab('mentorTasks',this)">INSTRUCTIONS</button>
+ </div>
+ <div id="mentorOverview" class="mentor-tab panel">
+  <h2>STUDENT PROFILE</h2>
+  <p id="mentorStudentProfile">Student profile will appear after secure mentor verification.</p>
   <h3>ACADEMIC PERFORMANCE</h3>
   <p id="mentorProgress">No progress data loaded.</p>
-
-  <h3>ASSIGNMENTS & INSTRUCTIONS</h3>
-  <textarea id="mentorInstruction" placeholder="Write instructions for your student"></textarea>
-  <button onclick="sendMentorInstruction()">SEND INSTRUCTION</button>
-
   <h3>DAY CONTROL</h3>
   <select id="dayControl">
-    <option value="study">STUDY DAY</option>
-    <option value="break">BREAK DAY</option>
-    <option value="light">LIGHT STUDY DAY</option>
+   <option value="study">STUDY DAY</option>
+   <option value="break">BREAK DAY</option>
+   <option value="light">LIGHT STUDY DAY</option>
   </select>
-  <button onclick="saveDayControl()">SAVE DAY CONTROL</button>
-
+  <button class="primary wide" onclick="mentorNotice()">SAVE DAY CONTROL</button>
   <h3>ATTENDANCE REGISTER</h3>
-  <p id="mentorAttendance">Attendance records will appear here.</p>
-
-  <button onclick="mentorLogout()">LOG OUT</button>
+  <p id="mentorAttendance" class="muted">Attendance records will appear here after database connection.</p>
+ </div>
+ <div id="mentorPlan" class="mentor-tab panel hidden">
+  <h2>YEARLY PLANNER GENERATOR</h2>
+  <p class="muted">Create a simple academic roadmap for the student's grade.</p>
+  <select id="plannerGrade">
+   <option value="8">Class 8</option><option value="9">Class 9</option>
+   <option value="10">Class 10</option><option value="11">Class 11</option>
+   <option value="12">Class 12</option>
+  </select>
+  <select id="plannerType">
+   <option>School foundation</option>
+   <option>JEE foundation</option>
+   <option>JEE preparation</option>
+  </select>
+  <textarea id="plannerGoals" placeholder="Add yearly goals, subjects or important dates"></textarea>
+  <button class="primary wide" onclick="plannerNotice()">PREPARE YEARLY PLAN WITH AI</button>
+  <p id="plannerMessage" class="notice">AI planner generation requires the AI backend.</p>
+ </div>
+ <div id="mentorAI" class="mentor-tab panel hidden">
+  <h2>AI MENTOR ASSISTANT</h2>
+  <p class="muted">Plan assignments, review progress and prepare study schedules.</p>
+  <textarea id="mentorAIQuestion" placeholder="What would you like help planning?"></textarea>
+  <button class="primary wide" onclick="mentorNotice()">ASK AI MENTOR</button>
+  <p class="notice">AI service connection pending.</p>
+ </div>
+ <div id="mentorTasks" class="mentor-tab panel hidden">
+  <h2>ASSIGNMENTS & INSTRUCTIONS</h2>
+  <textarea id="mentorInstruction" placeholder="Write instructions for your student"></textarea>
+  <button class="primary wide" onclick="mentorNotice()">SEND INSTRUCTION</button>
+  <p class="notice">Saving instructions and sending email notifications require backend implementation.</p>
+ </div>
 </section>
 
- <div id="message"></div>
+<div id="profileModal" class="modal hidden" onclick="if(event.target===this)closeProfile()">
+ <div class="modal-box">
+  <div class="dashboard-head"><h2>PROFILE & SETTINGS</h2><button class="ghost" onclick="closeProfile()">CLOSE</button></div>
+  <p id="profileName">Student</p>
+  <p id="profileEmail" class="muted"></p>
+  <p id="profileGrade" class="muted"></p>
+  <hr style="border-color:var(--border)">
+  <h3>ACCESS & SECURITY</h3>
+  <p class="small">Your private Student Access Code</p>
+  <div class="code" id="profileCode">••••••••••••••••</div>
+  <button class="secondary wide" onclick="copyCode()">COPY ACCESS CODE</button>
+  <p class="notice">Share this code only with your authorised mentor. Keep it private.</p>
+  <h3>ACCOUNT</h3>
+  <button class="ghost wide" onclick="studentLogout()">LOG OUT</button>
+ </div>
+</div>
+
+<div id="globalMessage" class="notice"></div>
 </main>
-<footer>OPERATION IIT 2032 · 2032 PREPARATION PROGRAM</footer>
+<footer>OPERATION IIT 2032 · PREPARE WITH PURPOSE</footer>
 
 <script>
-let studentEmail = "";
-let studentCode = "";
+let studentEmail="";
+let studentCode="";
+let studentNameValue="";
+let studentGradeValue="";
 
+const pages=["home","student","verify","success","studentDashboard","mentor","mentorVerify","mentorDashboard"];
 
 function show(id){
- [
-  "home",
-  "student",
-  "verify",
-  "success",
-  "studentDashboard",
-  "mentor",
-  "mentorVerify",
-  "mentorDashboard"
- ].forEach(x=>{
-  document.getElementById(x).classList.add("hidden");
- });
-
+ pages.forEach(x=>document.getElementById(x).classList.add("hidden"));
  document.getElementById(id).classList.remove("hidden");
+ document.getElementById("profileButton").classList.toggle("hidden",id!=="studentDashboard");
+ window.scrollTo({top:0,behavior:"smooth"});
 }
-
 
 async function registerStudent(){
  const name=document.getElementById("name").value.trim();
  const email=document.getElementById("email").value.trim();
  const currentClass=Number(document.getElementById("grade").value);
  const out=document.getElementById("registerMessage");
-
- if(!name || !email || !currentClass){
-  out.textContent="Please complete all fields.";
-  return;
- }
-
+ if(!name||!email||!currentClass){out.textContent="Please complete all fields.";return}
+ if(currentClass<7){out.textContent="Sorry, you are too young for this website. Come back when you're in Class 8.";return}
  out.textContent="Sending verification request...";
  try{
-  const r=await fetch("/api/register",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({name,email,currentClass})
-  });
- const responseText = await r.text();
-
-let data;
-try {
-  data = JSON.parse(responseText);
-} catch {
-  throw new Error("Server returned an unexpected response: " + responseText.slice(0, 200));
-}
-  if(!r.ok) throw new Error(data.error || "Registration failed.");
-  studentEmail=email;
-  out.textContent=data.message;
+  const r=await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email,currentClass})});
+  const raw=await r.text();let data;
+  try{data=JSON.parse(raw)}catch{throw new Error("Unexpected server response: "+raw.slice(0,150))}
+  if(!r.ok)throw new Error(data.error||"Registration failed.");
+  studentEmail=email;studentNameValue=name;studentGradeValue=String(currentClass);
+  document.getElementById("verifyMessage").textContent="";
   show("verify");
- }catch(e){
-  out.textContent=e.message;
- }
+ }catch(e){out.textContent=e.message}
 }
 
 async function verifyStudent(){
  const token=document.getElementById("otp").value.trim();
  const out=document.getElementById("verifyMessage");
- if(!studentEmail || !/^\d{8}$/.test(token)){
-  out.textContent="Enter a valid eight-digit code.";
-  return;
- }
- out.textContent="Verifying...";
+ if(!studentEmail||!/^\d{8}$/.test(token)){out.textContent="Enter a valid eight-digit code.";return}
+ out.textContent="Verifying email...";
  try{
-  const r=await fetch("/api/verify",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({email:studentEmail,token})
-  });
-  const data=await r.json();
-  if(!r.ok) throw new Error(data.error || "Verification failed.");
-
-  studentCode=data.studentAccessCode;
+  const r=await fetch("/api/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:studentEmail,token})});
+  const raw=await r.text();let data;
+  try{data=JSON.parse(raw)}catch{throw new Error("Unexpected server response: "+raw.slice(0,150))}
+  if(!r.ok)throw new Error(data.error||"Verification failed.");
+  studentCode=data.studentAccessCode||"";
   sessionStorage.setItem("student_access_token",data.session.access_token);
   sessionStorage.setItem("student_refresh_token",data.session.refresh_token);
-  document.getElementById("accessCode").textContent=studentCode;
+  sessionStorage.setItem("student_access_code",studentCode);
+  sessionStorage.setItem("student_name",studentNameValue);
+  sessionStorage.setItem("student_email",studentEmail);
+  sessionStorage.setItem("student_grade",studentGradeValue);
   show("success");
- }catch(e){
-  out.textContent=e.message;
- }
+ }catch(e){out.textContent=e.message}
 }
 
+function openStudentDashboard(){
+ studentCode=sessionStorage.getItem("student_access_code")||studentCode;
+ studentNameValue=sessionStorage.getItem("student_name")||"Student";
+ studentEmail=sessionStorage.getItem("student_email")||studentEmail;
+ studentGradeValue=sessionStorage.getItem("student_grade")||"";
+ if(!sessionStorage.getItem("student_access_token")){alert("Session expired. Please register again.");show("home");return}
+ document.getElementById("studentName").textContent=studentNameValue;
+ document.getElementById("studentClass").textContent="Class "+studentGradeValue+" · OPERATION IIT 2032";
+ document.getElementById("overviewGrade").textContent="Class "+studentGradeValue;
+ document.getElementById("profileName").textContent=studentNameValue;
+ document.getElementById("profileEmail").textContent=studentEmail;
+ document.getElementById("profileGrade").textContent="Current class: "+studentGradeValue;
+ document.getElementById("profileCode").textContent=studentCode||"Unavailable";
+ buildChecklist();
+ buildPlanner();
+ show("studentDashboard");
+}
+
+function openProfile(){document.getElementById("profileModal").classList.remove("hidden")}
+function closeProfile(){document.getElementById("profileModal").classList.add("hidden")}
 function copyCode(){
- if(studentCode) navigator.clipboard.writeText(studentCode);
-} 
- function openStudentDashboard(){
-  document.getElementById("success").classList.add("hidden");
-  document.getElementById("studentDashboard").classList.remove("hidden");
+ if(!studentCode){alert("Access code unavailable.");return}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(studentCode).then(()=>alert("Access code copied."));
+ }else{alert("Clipboard unavailable. Select and copy the code manually.")}
+}
 
-  const token = sessionStorage.getItem("student_access_token");
+function studentTab(id,button){
+ document.querySelectorAll(".student-tab").forEach(x=>x.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ document.querySelectorAll("#studentDashboard .nav button").forEach(x=>x.classList.remove("active"));
+ if(button)button.classList.add("active");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
 
-  if(!token){
-    alert("Session expired. Please register again.");
-    return;
-  }
+function buildChecklist(){
+ const subjects=studentGradeValue>="11"?["Mathematics","Physics","Chemistry"]:["Mathematics","Science","English","Social Science"];
+ const root=document.getElementById("checklist");
+ root.innerHTML="";
+ subjects.forEach(subject=>{
+  const section=document.createElement("div");
+  section.className="task";
+  const title=document.createElement("h3");title.textContent=subject;
+  section.appendChild(title);
+  ["Concept learning","Textbook reading","Practice questions","Doubt clearing","Revision","Weekly self-test"].forEach(topic=>{
+   const key="oii_"+studentGradeValue+"_"+subject+"_"+topic;
+   const label=document.createElement("label");
+   const check=document.createElement("input");check.type="checkbox";
+   check.checked=localStorage.getItem(key)==="1";
+   check.addEventListener("change",()=>{
+    localStorage.setItem(key,check.checked?"1":"0");updateProgress();
+   });
+   label.appendChild(check);label.appendChild(document.createTextNode(topic));
+   section.appendChild(label);
+  });
+  root.appendChild(section);
+ });
+ updateProgress();
+}
 
-  document.getElementById("studentName").textContent =
-    "Welcome, Student!";
+function updateProgress(){
+ const checks=[...document.querySelectorAll("#checklist input[type=checkbox]")];
+ const done=checks.filter(x=>x.checked).length;
+ const percent=checks.length?Math.round(done/checks.length*100):0;
+ document.getElementById("progressNumber").textContent=percent+"%";
+ document.getElementById("progressBar").style.width=percent+"%";
+ document.getElementById("taskCount").textContent=done;
+}
 
-  document.getElementById("studentClass").textContent =
-    "Registration verified";
+function buildPlanner(){
+ const root=document.getElementById("yearPlan");
+ root.innerHTML="";
+ const months=["April","May","June","July","August","September","October","November","December","January","February","March"];
+ months.forEach((month,i)=>{
+  const row=document.createElement("div");row.className="month";
+  const name=document.createElement("strong");name.textContent=month;
+  const details=document.createElement("span");details.className="muted";
+  details.textContent=i<3?"Build concepts and complete planned chapters":i<7?"Practice, assignments and topic tests":i<10?"Revision and mock assessments":"Final revision and annual review";
+  row.append(name,details);root.appendChild(row);
+ });
 }
 
 function markAttendance(){
-  const today = new Date().toLocaleDateString("en-IN");
-
-  document.getElementById("attendanceStatus").textContent =
-    "ATTENDANCE MARKED — " + today;
-
-  const button = document.querySelector(
-    "#studentDashboard button[onclick='markAttendance()']"
-  );
-
-  button.disabled = true;
-  button.textContent = "ATTENDANCE MARKED";
+ const today=new Date().toLocaleDateString("en-IN");
+ const key="oii_attendance_"+new Date().toISOString().slice(0,10);
+ if(localStorage.getItem(key)){document.getElementById("attendanceStatus").textContent="Attendance already marked today.";return}
+ localStorage.setItem(key,"1");
+ document.getElementById("attendanceStatus").textContent="ATTENDANCE MARKED — "+today;
+ document.getElementById("attendanceButton").textContent="ATTENDANCE MARKED";
+ document.getElementById("attendanceButton").disabled=true;
 }
 
+function aiNotice(){
+ document.getElementById("aiMessage").textContent="The AI service has not been connected yet. Your question is ready, but no AI response can be generated until we configure the secure AI backend.";
+}
+function mentorNotice(){
+ alert("This mentor feature needs its secure backend endpoint. It is not active yet.");
+}
+function plannerNotice(){
+ document.getElementById("plannerMessage").textContent="The planner interface is ready. AI generation and saving require the AI and database connections.";
+}
+function mentorTab(id,button){
+ document.querySelectorAll(".mentor-tab").forEach(x=>x.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ document.querySelectorAll("#mentorDashboard .nav button").forEach(x=>x.classList.remove("active"));
+ if(button)button.classList.add("active");
+}
 function studentLogout(){
-  sessionStorage.removeItem("student_access_token");
-  sessionStorage.removeItem("student_refresh_token");
-
-  document.getElementById("studentDashboard").classList.add("hidden");
-  document.getElementById("success").classList.add("hidden");
-
-  alert("You have been logged out.");
-  location.reload();
+ sessionStorage.clear();
+ closeProfile();
+ studentCode="";studentEmail="";
+ show("home");
 }
 </script>
 </body>
