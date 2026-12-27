@@ -14,7 +14,7 @@ export default async function handler(req, res) {
     const userEmail = String(email || "").trim().toLowerCase();
     const otp = String(token || "").trim();
 
-    if (!userEmail || !/^\d{6}$/.test(otp)) {
+    if (!userEmail || !/^\d{8}$/.test(otp)) {
       return res.status(400).json({
         error: "Enter your email and six-digit verification code."
       });
