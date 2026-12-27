@@ -162,7 +162,7 @@ async function registerStudent(){
 async function verifyStudent(){
  const token=document.getElementById("otp").value.trim();
  const out=document.getElementById("verifyMessage");
- if(!studentEmail || !/^\d{6}$/.test(token)){
+ if(!studentEmail || !/^\d{8}$/.test(token)){
   out.textContent="Enter a valid eight-digit code.";
   return;
  }
