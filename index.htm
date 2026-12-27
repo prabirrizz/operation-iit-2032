@@ -389,7 +389,13 @@ function openStudentDashboard(){
  studentNameValue=localStorage.getItem("student_name")||"Student";
  studentEmail=localStorage.getItem("student_email")||studentEmail;
  studentGradeValue=localStorage.getItem("student_grade")||"";
- if(!localStorage.getItem("student_access_token")){alert("Session expired. Please register again.");show("home");return}
+
+ if(!localStorage.getItem("student_access_token")){
+  alert("Session expired. Please register again.");
+  show("home");
+  return;
+ }
+
  document.getElementById("studentName").textContent=studentNameValue;
  document.getElementById("studentClass").textContent="Class "+studentGradeValue+" · OPERATION IIT 2032";
  document.getElementById("overviewGrade").textContent="Class "+studentGradeValue;
@@ -397,8 +403,8 @@ function openStudentDashboard(){
  document.getElementById("profileEmail").textContent=studentEmail;
  document.getElementById("profileGrade").textContent="Current class: "+studentGradeValue;
  document.getElementById("profileCode").textContent=studentCode||"Unavailable";
+
  buildChecklist();
-}
  buildPlanner();
  show("studentDashboard");
 }
