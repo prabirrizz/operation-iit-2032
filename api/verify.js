@@ -16,7 +16,7 @@ export default async function handler(req, res) {
 
     if (!userEmail || !/^\d{8}$/.test(otp)) {
       return res.status(400).json({
-        error: "Enter your email and six-digit verification code."
+        error: "Enter your email and eight-digit verification code."
       });
     }
 
