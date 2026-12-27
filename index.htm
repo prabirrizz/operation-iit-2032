@@ -67,13 +67,47 @@ footer{text-align:center;color:#7e8873;padding:30px;font-size:12px}
   <div id="verifyMessage"></div>
  </section>
 
- <section id="success" class="panel hidden">
+<section id="success" class="panel hidden">
   <h2>REGISTRATION COMPLETE</h2>
   <p>Your Student Access Code:</p>
   <div id="accessCode" class="code"></div>
   <p>Save this code privately and share it only with your authorised mentor.</p>
   <button onclick="copyCode()">COPY ACCESS CODE</button>
- </section>
+  <button onclick="openStudentDashboard()">OPEN STUDENT DASHBOARD</button>
+</section>
+
+<section id="studentDashboard" class="panel hidden">
+  <h2>STUDENT COMMAND CENTER</h2>
+  <p>OPERATION IIT 2032</p>
+
+  <div class="code">
+    STUDENT STATUS: ACTIVE
+  </div>
+
+  <h3>MY ACADEMIC PROFILE</h3>
+  <p id="studentName">Student</p>
+  <p id="studentClass">Class: Loading...</p>
+
+  <h3>MY STUDY CHECKLIST</h3>
+  <label><input type="checkbox"> Mathematics — Concept study</label>
+  <label><input type="checkbox"> Mathematics — Practice</label>
+  <label><input type="checkbox"> Science — Concept study</label>
+  <label><input type="checkbox"> Science — Practice</label>
+  <label><input type="checkbox"> Revision of previous topics</label>
+
+  <h3>MENTOR INSTRUCTIONS</h3>
+  <p id="mentorInstructions">No instructions received yet.</p>
+
+  <h3>DAILY STATUS</h3>
+  <p id="dailyStatus">Awaiting mentor's day plan.</p>
+
+  <h3>ATTENDANCE</h3>
+  <p>Mark your attendance when you begin your study day.</p>
+  <button onclick="markAttendance()">MARK TODAY'S ATTENDANCE</button>
+  <p id="attendanceStatus">Not marked today.</p>
+
+  <button onclick="studentLogout()">LOG OUT</button>
+</section>
 
  <section id="mentor" class="panel hidden">
   <h2>MENTOR MODE</h2>
