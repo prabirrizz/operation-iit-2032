@@ -109,12 +109,78 @@ footer{text-align:center;color:#7e8873;padding:30px;font-size:12px}
   <button onclick="studentLogout()">LOG OUT</button>
 </section>
 
- <section id="mentor" class="panel hidden">
-  <h2>MENTOR MODE</h2>
+<section id="mentor" class="panel hidden">
+  <h2>MENTOR ACCESS</h2>
   <p>MENTOR / INSTRUCTOR: FATHER</p>
-  <p>Mentor verification and student access will be activated in the next build.</p>
-  <button class="secondary" onclick="show('home')">BACK</button>
- </section>
+
+  <input
+    id="mentorAccessCode"
+    placeholder="Student Access Code"
+    autocomplete="off"
+  >
+
+  <input
+    id="mentorEmail"
+    type="email"
+    placeholder="Your registered mentor email"
+  >
+
+  <button onclick="requestMentorOTP()">
+    VERIFY STUDENT & SEND OTP
+  </button>
+
+  <div id="mentorMessage"></div>
+
+  <button class="secondary" onclick="show('home')">
+    BACK
+  </button>
+</section>
+
+<section id="mentorVerify" class="panel hidden">
+  <h2>MENTOR EMAIL VERIFICATION</h2>
+  <p>Enter the eight-digit OTP sent to your email.</p>
+
+  <input
+    id="mentorOTP"
+    inputmode="numeric"
+    maxlength="8"
+    placeholder="Eight-digit OTP"
+  >
+
+  <button onclick="verifyMentor()">
+    VERIFY MENTOR
+  </button>
+
+  <div id="mentorVerifyMessage"></div>
+</section>
+
+<section id="mentorDashboard" class="panel hidden">
+  <h2>MENTOR COMMAND CENTER</h2>
+  <p>OPERATION IIT 2032</p>
+
+  <h3>STUDENT PROFILE</h3>
+  <p id="mentorStudentProfile">Loading student profile...</p>
+
+  <h3>ACADEMIC PERFORMANCE</h3>
+  <p id="mentorProgress">No progress data loaded.</p>
+
+  <h3>ASSIGNMENTS & INSTRUCTIONS</h3>
+  <textarea id="mentorInstruction" placeholder="Write instructions for your student"></textarea>
+  <button onclick="sendMentorInstruction()">SEND INSTRUCTION</button>
+
+  <h3>DAY CONTROL</h3>
+  <select id="dayControl">
+    <option value="study">STUDY DAY</option>
+    <option value="break">BREAK DAY</option>
+    <option value="light">LIGHT STUDY DAY</option>
+  </select>
+  <button onclick="saveDayControl()">SAVE DAY CONTROL</button>
+
+  <h3>ATTENDANCE REGISTER</h3>
+  <p id="mentorAttendance">Attendance records will appear here.</p>
+
+  <button onclick="mentorLogout()">LOG OUT</button>
+</section>
 
  <div id="message"></div>
 </main>
@@ -124,12 +190,24 @@ footer{text-align:center;color:#7e8873;padding:30px;font-size:12px}
 let studentEmail = "";
 let studentCode = "";
 
+
 function show(id){
- ["home","student","verify","success","mentor"].forEach(x=>{
+ [
+  "home",
+  "student",
+  "verify",
+  "success",
+  "studentDashboard",
+  "mentor",
+  "mentorVerify",
+  "mentorDashboard"
+ ].forEach(x=>{
   document.getElementById(x).classList.add("hidden");
  });
+
  document.getElementById(id).classList.remove("hidden");
 }
+
 
 async function registerStudent(){
  const name=document.getElementById("name").value.trim();
