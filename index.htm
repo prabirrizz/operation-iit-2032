@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPERATION IIT 2032</title>
+<style>
+:root {
+  --bg: #10170f;
+  --panel: #1b2619;
+  --olive: #687b42;
+  --gold: #d5bd76;
+  --text: #f0f1e8;
+  --muted: #a6ad9b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, #293722, var(--bg) 65%);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 22px 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #526044;
+}
+.logo { color: var(--gold); font-weight: bold; letter-spacing: 2px; }
+.status { color: #b8c69a; font-size: 12px; }
+main {
+  width: min(950px, 90%);
+  margin: 75px auto;
+  text-align: center;
+}
+.tag {
+  color: var(--gold);
+  letter-spacing: 4px;
+  font-size: 12px;
+}
+h1 {
+  font-size: clamp(34px, 7vw, 65px);
+  margin: 18px 0 10px;
+  letter-spacing: 2px;
+}
+.subtitle { color: var(--muted); line-height: 1.7; }
+.modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 22px;
+  margin-top: 48px;
+}
+.card {
+  background: linear-gradient(145deg, #263522, #182117);
+  border: 1px solid #526044;
+  border-radius: 14px;
+  padding: 30px 24px;
+  text-align: left;
+}
+.card h2 { color: var(--gold); }
+.card p { color: var(--muted); line-height: 1.6; min-height: 50px; }
+button {
+  width: 100%;
+  padding: 15px;
+  background: var(--olive);
+  color: white;
+  border: 1px solid #91a46b;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  letter-spacing: 1px;
+}
+button:hover { background: #829653; }
+footer {
+  text-align: center;
+  color: #78816f;
+  font-size: 12px;
+  padding: 30px;
+}
+#message {
+  margin-top: 25px;
+  color: var(--gold);
+  min-height: 25px;
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">OII 2032</div>
+  <div class="status">● SYSTEM INITIALIZATION</div>
+</header>
+
+<main>
+  <div class="tag">MISSION CONTROL · 2032</div>
+  <h1>OPERATION IIT 2032</h1>
+  <p class="subtitle">
+    A structured academic preparation and performance management system.<br>
+    Discipline. Consistency. Progress.
+  </p>
+
+  <section class="modes">
+    <div class="card">
+      <h2>STUDENT MODE</h2>
+      <p>Access your preparation dashboard, assignments, syllabus, tests and progress.</p>
+      <button onclick="chooseMode('STUDENT')">ENTER STUDENT MODE →</button>
+    </div>
+
+    <div class="card">
+      <h2>MENTOR MODE</h2>
+      <p>Manage student preparation, issue instructions, review attendance and monitor progress.</p>
+      <button onclick="chooseMode('MENTOR')">ENTER MENTOR MODE →</button>
+    </div>
+  </section>
+
+  <div id="message"></div>
+</main>
+
+<footer>OPERATION IIT 2032 · ACADEMIC COMMAND CENTRE</footer>
+
+<script>
+function chooseMode(mode) {
+  document.getElementById("message").textContent =
+    mode + " MODE SELECTED — ACCESS MODULE COMING NEXT.";
+}
+</script>
+</body>
+</html>
