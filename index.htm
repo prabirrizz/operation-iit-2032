@@ -288,7 +288,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 
  <div id="studentNotes" class="student-tab hidden section">
   <div class="panel"><h2>STUDENT NOTES LIBRARY</h2>
-   <p class="muted">Your personal notes. You can create, edit and delete these; your mentor can only view them.</p>
+   <p class="muted">Create notes with photos. Your mentor can review and correct your work. Mentor-owned notes remain read-only.</p>
    <input id="noteTitle" placeholder="Note title">
    <textarea id="noteBody" placeholder="Write your notes here..."></textarea>
 
@@ -298,6 +298,8 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 </div>
 <div class="photo-preview" id="noteBodyPhotoPreview"></div>
    <button class="primary" onclick="saveStudentNote()">SAVE NOTE</button>
+   <h3>MENTOR FEEDBACK</h3><div id="studentNoteFeedback"></div>
+   <h3>MENTOR NOTES · VIEW ONLY</h3><div id="studentMentorNotesView"></div>
    <div id="studentNotesList"></div>
   </div>
  </div>
@@ -362,7 +364,8 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button onclick="mentorTab('mentorPlan',this)">YEARLY PLANNER</button>
   <button onclick="mentorTab('mentorAI',this)">AI MENTOR</button>
   <button onclick="mentorTab('mentorDiagramStudio',this)">STUDY DIAGRAM MAKER</button>
-  <button onclick="mentorTab('mentorStudentNotes',this)">STUDENT NOTES</button>
+  <button onclick="mentorTab('mentorStudentNotes',this)">STUDENT NOTES & CORRECTIONS</button>
+  <button onclick="mentorTab('mentorOwnNotes',this)">MY NOTES</button>
   <button onclick="mentorTab('mentorResources',this)">MY LIBRARY</button>
   <button onclick="mentorTab('mentorAILibrary',this)">AI LIBRARY</button>
   <button onclick="mentorTab('mentorTasks',this)">INSTRUCTIONS</button>
@@ -472,7 +475,13 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  </div>
 
  <div id="mentorStudentNotes" class="mentor-tab panel hidden">
-  <h2>STUDENT NOTES · VIEW ONLY</h2><p class="muted">Review the student's notes. Editing is disabled for mentors.</p><div id="mentorStudentNotesList"></div>
+  <h2>STUDENT NOTES & RED-PEN CORRECTIONS</h2><p class="muted">Review and correct student notes. Your corrections appear in red for the student.</p><div id="mentorStudentNotesList"></div>
+ </div>
+ <div id="mentorOwnNotes" class="mentor-tab panel hidden">
+  <h2>MY MENTOR NOTES</h2><p class="muted">Create mentor-owned notes and attach lesson photos. Students can view these but cannot edit them.</p>
+  <input id="mentorNoteTitle" placeholder="Note title"><textarea id="mentorNoteBody" placeholder="Write mentor notes, explanations or instructions..."></textarea>
+  <label class="tool-button">📷 ADD PHOTO<input id="mentorNotePhoto" type="file" accept="image/*" class="photo-input" onchange="loadNotePhoto(event,'mentor')"></label><div id="mentorNotePhotoPreview" class="photo-preview"></div>
+  <button class="primary" onclick="saveMentorNote()">SAVE MENTOR NOTE</button><div id="mentorOwnNotesList"></div>
  </div>
  <div id="mentorResources" class="mentor-tab panel hidden">
   <h2>MENTOR LIBRARY MANAGER</h2><p class="muted">Add, edit or remove learning resources. Students can view these but cannot change them.</p>
@@ -999,15 +1008,18 @@ function publishYearlyPlan(){
   "Plan approved and saved on this device. Database publishing is not connected yet.";
 }
 
-const LIB_KEYS={notes:"oii_lib_student_notes",resources:"oii_lib_mentor_resources",base:"oii_lib_ai_base",studentAI:"oii_lib_ai_student",mentorAI:"oii_lib_ai_mentor",approval:"oii_lib_ai_approval"};
+const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes",resources:"oii_lib_mentor_resources",base:"oii_lib_ai_base",studentAI:"oii_lib_ai_student",mentorAI:"oii_lib_ai_mentor",approval:"oii_lib_ai_approval"};
 function libRead(key,fallback){try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}catch{return fallback;}}
 function libWrite(key,value){localStorage.setItem(key,JSON.stringify(value));}
 function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function renderLibraryViews(){
  const notes=libRead(LIB_KEYS.notes,[]),resources=libRead(LIB_KEYS.resources,[]);
- const noteHTML=notes.length?notes.map((n,i)=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p><small class="muted">Personal student note</small></div>').join(""):'<p class="muted">No student notes have been added.</p>';
+ const noteHTML=notes.length?notes.map((n,i)=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p>'+(n.photo?'<img src="'+n.photo+'" alt="Student note attachment" style="max-width:100%;max-height:360px;border-radius:10px">':'')+'<label>RED-PEN CORRECTION / FEEDBACK</label><textarea id="mentorCorrection'+i+'" style="border:2px solid #d33;color:#b21f2d" placeholder="Write corrections, explain mistakes or what to improve...">'+escapeHTML(n.correction||'')+'</textarea><button class="primary" onclick="saveMentorCorrection('+i+')">SAVE RED-PEN FEEDBACK</button><button class="secondary" onclick="editStudentNoteAsMentor('+i+')">EDIT STUDENT NOTE</button></div>').join(""):'<p class="muted">No student notes have been added.</p>';
  const mentorNotes=document.getElementById("mentorStudentNotesList");if(mentorNotes)mentorNotes.innerHTML=noteHTML;
- const studentNotes=document.getElementById("studentNotesList");if(studentNotes)studentNotes.innerHTML=notes.map((n,i)=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p><button class="secondary" onclick="editStudentNote('+i+')">EDIT</button> <button class="ghost" onclick="deleteStudentNote('+i+')">DELETE</button></div>').join("")||'<p class="muted">No notes yet.</p>';
+ const studentNotes=document.getElementById("studentNotesList");if(studentNotes)studentNotes.innerHTML=notes.map((n,i)=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p>'+(n.photo?'<img src="'+n.photo+'" alt="Your note attachment" style="max-width:100%;max-height:360px;border-radius:10px">':'')+'<button class="secondary" onclick="editStudentNote('+i+')">EDIT</button> <button class="ghost" onclick="deleteStudentNote('+i+')">DELETE</button></div>').join("")||'<p class="muted">No notes yet.</p>';
+ const feedback=document.getElementById("studentNoteFeedback");if(feedback)feedback.innerHTML=notes.filter(n=>n.correction).map(n=>'<div class="task" style="border:2px solid #d33;color:#b21f2d"><strong>RED-PEN FEEDBACK · '+escapeHTML(n.title)+'</strong><p>'+escapeHTML(n.correction).replace(/\n/g,"<br>")+'</p></div>').join("")||'<p class="muted">No mentor corrections yet.</p>';
+ const mentorOwn=libRead(LIB_KEYS.mentorNotes,[]);const mentorOwnList=document.getElementById("mentorOwnNotesList");if(mentorOwnList)mentorOwnList.innerHTML=mentorOwn.map((n,i)=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p>'+(n.photo?'<img src="'+n.photo+'" alt="Mentor lesson attachment" style="max-width:100%;max-height:360px;border-radius:10px">':'')+'<button class="secondary" onclick="editMentorNote('+i+')">EDIT</button><button class="ghost" onclick="deleteMentorNote('+i+')">DELETE</button></div>').join("")||'<p class="muted">No mentor notes yet.</p>';
+ const studentMentorView=document.getElementById("studentMentorNotesView");if(studentMentorView)studentMentorView.innerHTML=mentorOwn.map(n=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p>'+(n.photo?'<img src="'+n.photo+'" alt="Mentor lesson attachment" style="max-width:100%;max-height:360px;border-radius:10px">':'')+'</div>').join("")||'<p class="muted">No mentor notes shared yet.</p>';
  const resourceHTML=resources.map((r,i)=>'<div class="task"><h3>'+escapeHTML(r.title)+'</h3><p>'+escapeHTML(r.description).replace(/\n/g,"<br>")+'</p></div>').join("")||'<p class="muted">Your mentor has not shared any resources yet.</p>';
  const studentResources=document.getElementById("studentMentorResources");if(studentResources)studentResources.innerHTML=resourceHTML;
  const mentorResources=document.getElementById("mentorResourceList");if(mentorResources)mentorResources.innerHTML=resources.map((r,i)=>'<div class="task"><h3>'+escapeHTML(r.title)+'</h3><p>'+escapeHTML(r.description)+'</p><button class="secondary" onclick="editMentorResource('+i+')">EDIT</button> <button class="ghost" onclick="deleteMentorResource('+i+')">DELETE</button></div>').join("")||'<p class="muted">No resources added yet.</p>';
@@ -1019,7 +1031,14 @@ function renderLibraryViews(){
  const approval=document.getElementById("studentAIApproval");if(approval)approval.textContent=libRead(LIB_KEYS.approval,false)?"Mentor has approved the current student version.":"Your version is awaiting mentor review.";
 }
 let editingNoteIndex=-1,editingResourceIndex=-1;
-function saveStudentNote(){const title=document.getElementById("noteTitle").value.trim(),body=document.getElementById("noteBody").value.trim();if(!title||!body){alert("Enter a title and note content.");return;}const a=libRead(LIB_KEYS.notes,[]);if(editingNoteIndex>=0)a[editingNoteIndex]={title,body};else a.unshift({title,body});libWrite(LIB_KEYS.notes,a);editingNoteIndex=-1;document.getElementById("noteTitle").value="";document.getElementById("noteBody").value="";renderLibraryViews();}
+let studentNotePhoto="",mentorNotePhoto="",editingMentorNoteIndex=-1;
+function loadNotePhoto(event,role){const file=event.target.files&&event.target.files[0];if(!file)return;if(!file.type.startsWith("image/")||file.size>2*1024*1024){alert("Choose an image under 2 MB.");event.target.value="";return;}const reader=new FileReader();reader.onload=()=>{if(role==="student"){studentNotePhoto=reader.result;document.getElementById("noteBodyPhotoPreview").innerHTML='<img src="'+reader.result+'" style="max-width:100%;max-height:220px;border-radius:10px">';}else{mentorNotePhoto=reader.result;document.getElementById("mentorNotePhotoPreview").innerHTML='<img src="'+reader.result+'" style="max-width:100%;max-height:220px;border-radius:10px">';}};reader.readAsDataURL(file);}
+function saveStudentNote(){const title=document.getElementById("noteTitle").value.trim(),body=document.getElementById("noteBody").value.trim();if(!title||(!body&&!studentNotePhoto)){alert("Enter a title and note content or attach a photo.");return;}const a=libRead(LIB_KEYS.notes,[]);const previous=editingNoteIndex>=0?a[editingNoteIndex]:{};const item={...previous,title,body,photo:studentNotePhoto||previous.photo||"",correction:previous.correction||""};if(editingNoteIndex>=0)a[editingNoteIndex]=item;else a.unshift(item);libWrite(LIB_KEYS.notes,a);editingNoteIndex=-1;studentNotePhoto="";document.getElementById("noteTitle").value="";document.getElementById("noteBody").value="";document.getElementById("noteBodyPhotoPreview").innerHTML="";renderLibraryViews();}
+function editStudentNoteAsMentor(i){const a=libRead(LIB_KEYS.notes,[]),n=a[i];if(!n)return;const title=prompt("Correct the student's note title:",n.title);if(title===null)return;const body=prompt("Correct the student's note text:",n.body);if(body===null)return;n.title=title.trim()||n.title;n.body=body; a[i]=n;libWrite(LIB_KEYS.notes,a);renderLibraryViews();}
+function saveMentorCorrection(i){const a=libRead(LIB_KEYS.notes,[]),n=a[i];if(!n)return;n.correction=document.getElementById("mentorCorrection"+i).value.trim();a[i]=n;libWrite(LIB_KEYS.notes,a);renderLibraryViews();}
+function saveMentorNote(){const title=document.getElementById("mentorNoteTitle").value.trim(),body=document.getElementById("mentorNoteBody").value.trim();if(!title||(!body&&!mentorNotePhoto)){alert("Enter a title and note content or attach a photo.");return;}const a=libRead(LIB_KEYS.mentorNotes,[]),item={title,body,photo:mentorNotePhoto};if(editingMentorNoteIndex>=0)a[editingMentorNoteIndex]=item;else a.unshift(item);libWrite(LIB_KEYS.mentorNotes,a);editingMentorNoteIndex=-1;mentorNotePhoto="";document.getElementById("mentorNoteTitle").value="";document.getElementById("mentorNoteBody").value="";document.getElementById("mentorNotePhotoPreview").innerHTML="";renderLibraryViews();}
+function editMentorNote(i){const n=libRead(LIB_KEYS.mentorNotes,[])[i];if(!n)return;editingMentorNoteIndex=i;document.getElementById("mentorNoteTitle").value=n.title;document.getElementById("mentorNoteBody").value=n.body;mentorNotePhoto=n.photo||"";document.getElementById("mentorNoteTitle").scrollIntoView({behavior:"smooth"});}
+function deleteMentorNote(i){const a=libRead(LIB_KEYS.mentorNotes,[]);a.splice(i,1);libWrite(LIB_KEYS.mentorNotes,a);renderLibraryViews();}
 function editStudentNote(i){const n=libRead(LIB_KEYS.notes,[])[i];if(!n)return;editingNoteIndex=i;document.getElementById("noteTitle").value=n.title;document.getElementById("noteBody").value=n.body;document.getElementById("noteTitle").scrollIntoView({behavior:"smooth"});}
 function deleteStudentNote(i){const a=libRead(LIB_KEYS.notes,[]);a.splice(i,1);libWrite(LIB_KEYS.notes,a);renderLibraryViews();}
 function saveMentorResource(){const title=document.getElementById("mentorResourceTitle").value.trim(),description=document.getElementById("mentorResourceDescription").value.trim();if(!title||!description){alert("Enter a title and description.");return;}const a=libRead(LIB_KEYS.resources,[]);if(editingResourceIndex>=0)a[editingResourceIndex]={title,description};else a.unshift({title,description});libWrite(LIB_KEYS.resources,a);editingResourceIndex=-1;document.getElementById("mentorResourceTitle").value="";document.getElementById("mentorResourceDescription").value="";renderLibraryViews();}
