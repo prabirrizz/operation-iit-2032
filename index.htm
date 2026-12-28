@@ -681,6 +681,7 @@ function openStudentDashboard(){
  buildChecklist();
  buildPlanner();
  show("studentDashboard");
+ syncStudentWorkspace();
 }
 
 function openProfile(){document.getElementById("profileModal").classList.remove("hidden")}
@@ -829,6 +830,7 @@ async function mentorAccessClick(){
     document.getElementById("mentorStudentProfile").textContent="Mentor account active · Default student class "+grade;
     renderMentorStudents();
     show("mentorDashboard");
+    const active=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id");if(active)switchMentorStudent(active);
     return;
    }
   }catch(e){console.error("MENTOR SESSION RESTORE:",e);}
@@ -876,7 +878,7 @@ function getMentorStudents(){
   const grade=document.getElementById("plannerGrade");if(grade&&Number(student.currentClass)>=7&&Number(student.currentClass)<=12)grade.value=String(student.currentClass);
   currentYearlyPlan=[];const output=document.getElementById("yearlyPlanOutput");if(output)output.replaceChildren();
   const saved=localStorage.getItem(mentorStudentStorageKey("mentor_yearly_plan"));if(saved){try{const plan=JSON.parse(saved);if(plan&&Array.isArray(plan.months)){currentYearlyPlan=plan.months;renderSavedMentorPlan(plan);}}catch(e){}}
-  renderLibraryViews();renderMentorStudents();
+  renderLibraryViews();renderMentorStudents();syncMentorWorkspace();
  }
  function mentorStudentStorageKey(base){
   const selected=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id"),primary=mentorRead("mentor_student_id");
@@ -1080,15 +1082,95 @@ function publishYearlyPlan(){
  };
 
  localStorage.setItem(mentorStudentStorageKey("mentor_yearly_plan"),JSON.stringify(plan));
+ scheduleWorkspaceSync();
 
  document.getElementById("plannerMessage").textContent =
-  "Plan approved and saved on this device. Database publishing is not connected yet.";
+  "Plan approved and saved. Syncing to the shared student workspace...";
 }
 
 const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes",resources:"oii_lib_mentor_resources",base:"oii_lib_ai_base",studentAI:"oii_lib_ai_student",mentorAI:"oii_lib_ai_mentor",approval:"oii_lib_ai_approval"};
  function libStorageKey(key){const dashboard=document.getElementById("mentorDashboard");const mentorActive=dashboard&&!dashboard.classList.contains("hidden");return mentorActive?mentorStudentStorageKey(key):key;}
  function libRead(key,fallback){try{return JSON.parse(localStorage.getItem(libStorageKey(key))||JSON.stringify(fallback));}catch{return fallback;}}
- function libWrite(key,value){localStorage.setItem(libStorageKey(key),JSON.stringify(value));}
+ function libWrite(key,value){localStorage.setItem(libStorageKey(key),JSON.stringify(value));scheduleWorkspaceSync();}
+ let workspaceSyncTimer=null,workspaceSyncBusy=false,workspaceHydrating=false;
+ function workspaceToken(role){return role==="mentor"?(mentorRead("mentor_access_token")||""):(localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"");}
+ function workspaceLocalKey(base,role){return role==="mentor"?mentorStudentStorageKey(base):base;}
+ function workspaceLocalData(role){
+  const keys=role==="mentor"
+   ? {notes:LIB_KEYS.notes,mentorNotes:LIB_KEYS.mentorNotes,resources:LIB_KEYS.resources,base:LIB_KEYS.base,mentorAI:LIB_KEYS.mentorAI,approval:LIB_KEYS.approval}
+   : {notes:LIB_KEYS.notes,studentAI:LIB_KEYS.studentAI};
+  const data={};
+  for(const [field,key] of Object.entries(keys)){
+   const raw=localStorage.getItem(workspaceLocalKey(key,role));
+   if(raw!==null){try{data[field]=JSON.parse(raw);}catch(e){}}
+  }
+  if(role==="mentor"){
+   const plan=localStorage.getItem(mentorStudentStorageKey("mentor_yearly_plan"));
+   if(plan!==null){try{data.yearlyPlan=JSON.parse(plan);}catch(e){}}
+  }
+  return data;
+ }
+ function applyWorkspaceData(data,role){
+  if(!data||typeof data!=="object")return;
+  const keys={notes:LIB_KEYS.notes,mentorNotes:LIB_KEYS.mentorNotes,resources:LIB_KEYS.resources,base:LIB_KEYS.base,studentAI:LIB_KEYS.studentAI,mentorAI:LIB_KEYS.mentorAI,approval:LIB_KEYS.approval};
+  workspaceHydrating=true;
+  try{
+   for(const [field,key] of Object.entries(keys)){
+    if(Object.prototype.hasOwnProperty.call(data,field)){
+     const allowed=role==="mentor"||field==="notes"||field==="studentAI";
+     if(allowed)localStorage.setItem(workspaceLocalKey(key,role),JSON.stringify(data[field]));
+    }
+   }
+   if(data.yearlyPlan&&role==="mentor")localStorage.setItem(mentorStudentStorageKey("mentor_yearly_plan"),JSON.stringify(data.yearlyPlan));
+   if(data.yearlyPlan&&role==="student")localStorage.setItem("mentor_yearly_plan",JSON.stringify(data.yearlyPlan));
+  }finally{workspaceHydrating=false;}
+ }
+ async function syncWorkspace(role){
+  const token=workspaceToken(role);if(!token)return;
+  const studentId=role==="mentor"?(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")):"";
+  if(role==="mentor"&&!studentId)return;
+  const endpoint="/api/student-workspace"+(studentId?"?student_id="+encodeURIComponent(studentId):"");
+  try{
+   const response=await fetch(endpoint,{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||"Could not load shared workspace.");
+   applyWorkspaceData(result.data||{},role);
+   const local=workspaceLocalData(role),missing={};
+   for(const [key,value] of Object.entries(local)){
+    if(!Object.prototype.hasOwnProperty.call(result.data||{},key))missing[key]=value;
+   }
+   if(Object.keys(missing).length){
+    const save=await fetch("/api/student-workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({student_id:result.studentId,data:missing})});
+    const saved=await save.json();if(!save.ok)throw new Error(saved.error||"Could not upload existing local data.");
+   }
+   renderLibraryViews();
+   if(role==="mentor"){
+    const label=document.getElementById("mentorActiveStudentLabel");
+    if(label)label.textContent="Shared workspace synced · Class "+(result.currentClass||"—");
+    const plan=result.data?.yearlyPlan;if(plan)renderSavedMentorPlan(plan);
+   }else{
+    if(result.data?.yearlyPlan&&typeof buildPlanner==="function")buildPlanner();
+   }
+  }catch(error){
+   console.error("WORKSPACE SYNC:",error);
+   const target=document.getElementById(role==="mentor"?"mentorActiveStudentLabel":"studentClass");
+   if(target)target.textContent=(target.textContent||"")+" · Cloud sync unavailable: "+(error.message||"try again");
+  }
+ }
+ function scheduleWorkspaceSync(){
+  if(workspaceHydrating)return;
+  const mentorDashboard=document.getElementById("mentorDashboard");
+  const role=mentorDashboard&&!mentorDashboard.classList.contains("hidden")?"mentor":"student";
+  if(role==="student"){
+   const studentDashboard=document.getElementById("studentDashboard");
+   if(!studentDashboard||studentDashboard.classList.contains("hidden"))return;
+  }
+  clearTimeout(workspaceSyncTimer);
+  workspaceSyncTimer=setTimeout(()=>syncWorkspace(role),900);
+ }
+ function syncStudentWorkspace(){syncWorkspace("student");}
+ function syncMentorWorkspace(){syncWorkspace("mentor");}
+
  function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function renderLibraryViews(){
  const notes=libRead(LIB_KEYS.notes,[]),resources=libRead(LIB_KEYS.resources,[]);
@@ -1111,10 +1193,10 @@ function renderLibraryViews(){
 let editingNoteIndex=-1,editingResourceIndex=-1;
 let studentNotePhoto="",mentorNotePhoto="",editingMentorNoteIndex=-1;
 function loadNotePhoto(event,role){const file=event.target.files&&event.target.files[0];if(!file)return;if(!file.type.startsWith("image/")||file.size>2*1024*1024){alert("Choose an image under 2 MB.");event.target.value="";return;}const reader=new FileReader();reader.onload=()=>{if(role==="student"){studentNotePhoto=reader.result;document.getElementById("noteBodyPhotoPreview").innerHTML='<img src="'+reader.result+'" style="max-width:100%;max-height:220px;border-radius:10px">';}else{mentorNotePhoto=reader.result;document.getElementById("mentorNotePhotoPreview").innerHTML='<img src="'+reader.result+'" style="max-width:100%;max-height:220px;border-radius:10px">';}};reader.readAsDataURL(file);}
-function saveStudentNote(){const title=document.getElementById("noteTitle").value.trim(),body=document.getElementById("noteBody").value.trim();if(!title||(!body&&!studentNotePhoto)){alert("Enter a title and note content or attach a photo.");return;}const a=libRead(LIB_KEYS.notes,[]);const previous=editingNoteIndex>=0?a[editingNoteIndex]:{};const item={...previous,title,body,photo:studentNotePhoto||previous.photo||"",correction:previous.correction||""};if(editingNoteIndex>=0)a[editingNoteIndex]=item;else a.unshift(item);libWrite(LIB_KEYS.notes,a);editingNoteIndex=-1;studentNotePhoto="";document.getElementById("noteTitle").value="";document.getElementById("noteBody").value="";document.getElementById("noteBodyPhotoPreview").innerHTML="";renderLibraryViews();}
+function saveStudentNote(){const title=document.getElementById("noteTitle").value.trim(),body=document.getElementById("noteBody").value.trim();if(!title||(!body&&!studentNotePhoto)){alert("Enter a title and note content or attach a photo.");return;}const a=libRead(LIB_KEYS.notes,[]);const previous=editingNoteIndex>=0?a[editingNoteIndex]:{};const item={...previous,id:previous.id||("note-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)),title,body,photo:studentNotePhoto||previous.photo||"",correction:previous.correction||""};if(editingNoteIndex>=0)a[editingNoteIndex]=item;else a.unshift(item);libWrite(LIB_KEYS.notes,a);editingNoteIndex=-1;studentNotePhoto="";document.getElementById("noteTitle").value="";document.getElementById("noteBody").value="";document.getElementById("noteBodyPhotoPreview").innerHTML="";renderLibraryViews();}
 function editStudentNoteAsMentor(i){const a=libRead(LIB_KEYS.notes,[]),n=a[i];if(!n)return;const title=prompt("Correct the student's note title:",n.title);if(title===null)return;const body=prompt("Correct the student's note text:",n.body);if(body===null)return;n.title=title.trim()||n.title;n.body=body; a[i]=n;libWrite(LIB_KEYS.notes,a);renderLibraryViews();}
 function saveMentorCorrection(i){const a=libRead(LIB_KEYS.notes,[]),n=a[i];if(!n)return;n.correction=document.getElementById("mentorCorrection"+i).value.trim();a[i]=n;libWrite(LIB_KEYS.notes,a);renderLibraryViews();}
-function saveMentorNote(){const title=document.getElementById("mentorNoteTitle").value.trim(),body=document.getElementById("mentorNoteBody").value.trim();if(!title||(!body&&!mentorNotePhoto)){alert("Enter a title and note content or attach a photo.");return;}const a=libRead(LIB_KEYS.mentorNotes,[]),item={title,body,photo:mentorNotePhoto};if(editingMentorNoteIndex>=0)a[editingMentorNoteIndex]=item;else a.unshift(item);libWrite(LIB_KEYS.mentorNotes,a);editingMentorNoteIndex=-1;mentorNotePhoto="";document.getElementById("mentorNoteTitle").value="";document.getElementById("mentorNoteBody").value="";document.getElementById("mentorNotePhotoPreview").innerHTML="";renderLibraryViews();}
+function saveMentorNote(){const title=document.getElementById("mentorNoteTitle").value.trim(),body=document.getElementById("mentorNoteBody").value.trim();if(!title||(!body&&!mentorNotePhoto)){alert("Enter a title and note content or attach a photo.");return;}const a=libRead(LIB_KEYS.mentorNotes,[]),previous=editingMentorNoteIndex>=0?a[editingMentorNoteIndex]:null,item={id:previous?.id||("mentor-note-"+Date.now()+"-"+Math.random().toString(36).slice(2,8)),title,body,photo:mentorNotePhoto};if(editingMentorNoteIndex>=0)a[editingMentorNoteIndex]=item;else a.unshift(item);libWrite(LIB_KEYS.mentorNotes,a);editingMentorNoteIndex=-1;mentorNotePhoto="";document.getElementById("mentorNoteTitle").value="";document.getElementById("mentorNoteBody").value="";document.getElementById("mentorNotePhotoPreview").innerHTML="";renderLibraryViews();}
 function editMentorNote(i){const n=libRead(LIB_KEYS.mentorNotes,[])[i];if(!n)return;editingMentorNoteIndex=i;document.getElementById("mentorNoteTitle").value=n.title;document.getElementById("mentorNoteBody").value=n.body;mentorNotePhoto=n.photo||"";document.getElementById("mentorNoteTitle").scrollIntoView({behavior:"smooth"});}
 function deleteMentorNote(i){const a=libRead(LIB_KEYS.mentorNotes,[]);a.splice(i,1);libWrite(LIB_KEYS.mentorNotes,a);renderLibraryViews();}
 function editStudentNote(i){const n=libRead(LIB_KEYS.notes,[])[i];if(!n)return;editingNoteIndex=i;document.getElementById("noteTitle").value=n.title;document.getElementById("noteBody").value=n.body;document.getElementById("noteTitle").scrollIntoView({behavior:"smooth"});}
