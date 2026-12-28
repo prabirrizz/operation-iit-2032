@@ -87,6 +87,8 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 .ai-response h3,.ai-response h4{margin:12px 0 7px}
 .ai-response strong{font-weight:700}
 .study-image-result img{display:block;max-width:100%;max-height:560px;object-fit:contain;border:1px solid var(--border);border-radius:12px;margin:12px auto}.study-image-result a{color:var(--gold)}
+
+.diagram-output{width:100%;overflow-x:auto;background:#f7f8f3;border-radius:12px;padding:10px;margin:12px 0;min-height:100px}.diagram-output svg{display:block;width:100%;min-width:560px;height:auto;max-height:520px}.diagram-lab label{color:var(--gold)}.diagram-lab textarea{min-height:76px}
 </style>
 </head>
 <body>
@@ -244,6 +246,21 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
     <button class="secondary wide" onclick="generateAcademicImage('student')">GENERATE STUDY IMAGE</button>
     <p id="studentImageStatus" class="notice" aria-live="polite">Image generation is being prepared.</p>
     <div id="studentImageResult" class="study-image-result"></div>
+
+   <div class="diagram-lab task">
+    <h3>BUILT-IN DIAGRAM STUDIO · NO API KEY</h3>
+    <p class="muted">Create clean, editable study diagrams directly in this browser. Add the exact steps or labels from your textbook.</p>
+    <label for="studentDiagramTitle">Diagram title</label>
+    <input id="studentDiagramTitle" value="Water cycle" maxlength="90" placeholder="e.g. Water cycle">
+    <label for="studentDiagramType">Diagram layout</label>
+    <select id="studentDiagramType"><option value="flow">Process flow</option><option value="cycle">Cycle</option><option value="compare">Compare / sequence</option><option value="timeline">Timeline</option><option value="graph">Simple graph</option></select>
+    <label for="studentDiagramLabels">Labels in order (separate with commas)</label>
+    <textarea id="studentDiagramLabels" placeholder="Example: Evaporation, Condensation, Precipitation, Collection">Evaporation, Condensation, Precipitation, Collection</textarea>
+    <button class="primary wide" onclick="buildStudyDiagram('student')">BUILD DIAGRAM</button>
+    <p id="studentDiagramStatus" class="notice" aria-live="polite">Ready. This engine uses local SVG; no API credentials required.</p>
+    <div id="studentDiagramOutput" class="diagram-output" aria-label="Generated study diagram"></div>
+    <div class="input-tools"><button type="button" class="secondary tool-button" onclick="downloadStudyDiagram('student','svg')">DOWNLOAD SVG</button><button type="button" class="secondary tool-button" onclick="downloadStudyDiagram('student','png')">DOWNLOAD PNG</button></div>
+   </div>
    </div>
   </div>
  </div>
@@ -418,6 +435,21 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
    <button class="secondary wide" onclick="generateAcademicImage('mentor')">GENERATE TEACHING IMAGE</button>
    <p id="mentorImageStatus" class="notice" aria-live="polite">Image generation is being prepared.</p>
    <div id="mentorImageResult" class="study-image-result"></div>
+
+   <div class="diagram-lab task">
+    <h3>BUILT-IN DIAGRAM STUDIO · NO API KEY</h3>
+    <p class="muted">Create clean, editable study diagrams directly in this browser. Add the exact steps or labels from your textbook.</p>
+    <label for="mentorDiagramTitle">Diagram title</label>
+    <input id="mentorDiagramTitle" value="Revision process" maxlength="90" placeholder="e.g. Water cycle">
+    <label for="mentorDiagramType">Diagram layout</label>
+    <select id="mentorDiagramType"><option value="flow">Process flow</option><option value="cycle">Cycle</option><option value="compare">Compare / sequence</option><option value="timeline">Timeline</option><option value="graph">Simple graph</option></select>
+    <label for="mentorDiagramLabels">Labels in order (separate with commas)</label>
+    <textarea id="mentorDiagramLabels" placeholder="Example: Evaporation, Condensation, Precipitation, Collection">Evaporation, Condensation, Precipitation, Collection</textarea>
+    <button class="primary wide" onclick="buildStudyDiagram('mentor')">BUILD DIAGRAM</button>
+    <p id="mentorDiagramStatus" class="notice" aria-live="polite">Ready. This engine uses local SVG; no API credentials required.</p>
+    <div id="mentorDiagramOutput" class="diagram-output" aria-label="Generated study diagram"></div>
+    <div class="input-tools"><button type="button" class="secondary tool-button" onclick="downloadStudyDiagram('mentor','svg')">DOWNLOAD SVG</button><button type="button" class="secondary tool-button" onclick="downloadStudyDiagram('mentor','png')">DOWNLOAD PNG</button></div>
+   </div>
   </div>
  </div>
  <button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
@@ -1109,6 +1141,69 @@ async function generateAcademicImage(mode){
  }catch(error){
   status.textContent=error.message||"Could not generate the image. Please try again.";
  }
+}
+
+
+const studyDiagramCache={};
+function diagramEscape(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function buildStudyDiagram(prefix){
+ const title=document.getElementById(prefix+"DiagramTitle").value.trim()||"Study diagram";
+ const type=document.getElementById(prefix+"DiagramType").value;
+ const raw=document.getElementById(prefix+"DiagramLabels").value;
+ const labels=raw.split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);
+ const status=document.getElementById(prefix+"DiagramStatus");
+ const output=document.getElementById(prefix+"DiagramOutput");
+ if(labels.length<2){status.textContent="Add at least two comma-separated labels.";return;}
+ const W=900,H=type==="graph"?520:Math.max(300,Math.ceil(labels.length/4)*190+110);
+ const safeTitle=diagramEscape(title);
+ let body="";
+ if(type==="graph"){
+  const points=labels.map((v,i)=>({label:v,x:100+i*(700/Math.max(1,labels.length-1)),y:330-((i*67+35)%210)}));
+  body='<line x1="90" y1="390" x2="830" y2="390" stroke="#344536" stroke-width="4"/><line x1="90" y1="390" x2="90" y2="80" stroke="#344536" stroke-width="4"/>';
+  body+='<text x="460" y="455" text-anchor="middle" font-size="19" fill="#344536">Category / time</text><text x="34" y="230" transform="rotate(-90 34 230)" text-anchor="middle" font-size="19" fill="#344536">Value</text>';
+  body+='<polyline points="'+points.map(p=>p.x+","+p.y).join(" ")+'" fill="none" stroke="#638342" stroke-width="6" stroke-linejoin="round"/>';
+  points.forEach(p=>{body+='<circle cx="'+p.x+'" cy="'+p.y+'" r="9" fill="#b88d37"/><text x="'+p.x+'" y="420" text-anchor="middle" font-size="15" fill="#273629">'+diagramEscape(p.label.slice(0,18))+'</text>';});
+ }else{
+  const cols=Math.min(4,labels.length),rows=Math.ceil(labels.length/cols),gap=22,boxW=(W-100-(cols-1)*gap)/cols,boxH=92;
+  labels.forEach((label,i)=>{
+   const row=Math.floor(i/cols),col=i%cols,x=50+col*(boxW+gap),y=82+row*165;
+   body+='<rect x="'+x+'" y="'+y+'" width="'+boxW+'" height="'+boxH+'" rx="18" fill="#e6eedb" stroke="#68844b" stroke-width="3"/>';
+   body+='<text x="'+(x+boxW/2)+'" y="'+(y+boxH/2+7)+'" text-anchor="middle" font-size="20" font-weight="700" fill="#263626">'+diagramEscape(label.slice(0,42))+'</text>';
+   if(i<labels.length-1 && type!=="cycle"){
+    const nx=50+(i+1)%cols*(boxW+gap),ny=82+Math.floor((i+1)/cols)*165;
+    if(row===Math.floor((i+1)/cols)){
+     body+='<path d="M '+(x+boxW+3)+' '+(y+boxH/2)+' L '+(nx-7)+' '+(ny+boxH/2)+'" stroke="#a27a2f" stroke-width="4" fill="none"/><path d="M '+(nx-17)+' '+(ny+boxH/2-8)+' L '+(nx-7)+' '+(ny+boxH/2)+' L '+(nx-17)+' '+(ny+boxH/2+8)+'" stroke="#a27a2f" stroke-width="4" fill="none"/>';
+    }
+   }
+  });
+  if(type==="cycle"&&labels.length>2){
+   const cx=W/2,cy=H-55;
+   body+='<path d="M 760 240 Q 850 270 780 330" stroke="#a27a2f" stroke-width="4" fill="none"/><path d="M 770 315 L 780 330 L 794 317" stroke="#a27a2f" stroke-width="4" fill="none"/>';
+   body+='<text x="'+cx+'" y="'+(H-20)+'" text-anchor="middle" font-size="15" fill="#52624b">Cycle layout · connect the final step back to the first</text>';
+  }
+ }
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+diagramEscape(title)+'"><rect width="100%" height="100%" rx="18" fill="#fbfcf8"/><text x="'+(W/2)+'" y="42" text-anchor="middle" font-size="27" font-weight="800" fill="#344536">'+safeTitle+'</text>'+body+'</svg>';
+ studyDiagramCache[prefix]=svg;
+ output.innerHTML=svg;
+ status.textContent="Diagram created locally. Review the order and scientific accuracy before using it.";
+}
+function downloadStudyDiagram(prefix,format){
+ const svg=studyDiagramCache[prefix];
+ const status=document.getElementById(prefix+"DiagramStatus");
+ if(!svg){status.textContent="Build a diagram first.";return;}
+ const blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.download="operation-iit-diagram."+(format==="png"?"png":"svg");
+ if(format==="svg"){a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+ const img=new Image();
+ img.onload=()=>{
+  const canvas=document.createElement("canvas");canvas.width=1800;canvas.height=1040;
+  const ctx=canvas.getContext("2d");ctx.fillStyle="#fbfcf8";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  URL.revokeObjectURL(url);
+  canvas.toBlob(png=>{if(!png){status.textContent="PNG export failed; try SVG.";return;}const pngUrl=URL.createObjectURL(png);a.href=pngUrl;a.click();setTimeout(()=>URL.revokeObjectURL(pngUrl),1500);},"image/png");
+ };
+ img.onerror=()=>{URL.revokeObjectURL(url);status.textContent="Export failed. Try downloading SVG instead.";};
+ img.src=url;
 }
 
 </script>
