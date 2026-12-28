@@ -146,7 +146,7 @@ export default async function handler(req, res) {
         for (const [storageKey, storedValue] of Object.entries(value)) {
           const validKey = key === "checklist"
             ? /^oii_(7|8|9|10|11|12)_[A-Za-z ]+_[A-Za-z -]+$/.test(storageKey)
-            : /^oii_attendance_\\d{4}-\\d{2}-\\d{2}$/.test(storageKey);
+            : /^oii_attendance_\d{4}-\d{2}-\d{2}$/.test(storageKey);
           if (validKey && (storedValue === "1" || storedValue === "0" || storedValue === 1 || storedValue === 0 || storedValue === true || storedValue === false)) {
             clean[storageKey] = String(storedValue) === "1" || storedValue === 1 || storedValue === true ? "1" : "0";
           }
