@@ -189,6 +189,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button onclick="studentTab('studentDiagramStudio',this)">STUDY DIAGRAM MAKER</button>
   <button onclick="studentTab('materials',this)">LIBRARY</button>
   <button onclick="studentTab('studentNotes',this)">MY NOTES</button>
+  <button onclick="studentTab('schoolTextbookLibrary',this)">SCHOOL'S LIBRARY</button>
   <button onclick="studentTab('mentorLibrary',this)">MENTOR LIBRARY</button>
   <button onclick="studentTab('aiLibrary',this)">AI LIBRARY</button>
   <button onclick="studentTab('attendance',this)">ATTENDANCE</button>
@@ -340,6 +341,19 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
    <div id="studentNotesList"></div>
   </div>
  </div>
+ <div id="schoolTextbookLibrary" class="student-tab hidden section">
+  <div class="panel">
+   <div class="eyebrow">OFFICIAL TEXTBOOK COLLECTION</div>
+   <h2>SCHOOL'S LIBRARY</h2>
+   <p class="muted">Browse official NCERT textbooks for Classes 7–12. Choose your class, then open the official textbook catalogue. Availability and language options are controlled by NCERT.</p>
+   <label for="studentTextbookClass">SELECT CLASS</label>
+   <select id="studentTextbookClass" onchange="updateTextbookLibrary('student')">
+    <option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option>
+   </select>
+   <div id="studentTextbookLinks" class="task"></div>
+   <p class="small">For the latest syllabus and prescribed books, also check the CBSE curriculum. This library links to official sources rather than re-hosting copyrighted textbooks.</p>
+  </div>
+ </div>
  <div id="mentorLibrary" class="student-tab hidden section">
   <div class="panel"><h2>MENTOR LIBRARY</h2><p class="muted">Resources shared by your mentor. View-only access.</p><div id="studentMentorResources"></div></div>
  </div>
@@ -409,6 +423,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button onclick="mentorTab('mentorStudentNotes',this)">STUDENT NOTES & CORRECTIONS</button>
   <button onclick="mentorTab('mentorOwnNotes',this)">MY NOTES</button>
   <button onclick="mentorTab('mentorResources',this)">MY LIBRARY</button>
+  <button onclick="mentorTab('mentorSchoolLibrary',this)">SCHOOL'S LIBRARY</button>
   <button onclick="mentorTab('mentorAILibrary',this)">AI LIBRARY</button>
   <button onclick="mentorTab('mentorTasks',this)">INSTRUCTIONS</button>
   <button onclick="mentorTab('mentorSettings',this)">SETTINGS · STUDENTS</button>
@@ -561,6 +576,17 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 </div>
 <div class="photo-preview" id="mentorResourceDescriptionPhotoPreview"></div>
   <button class="primary" onclick="saveMentorResource()">ADD RESOURCE</button><div id="mentorResourceList"></div>
+ </div>
+ <div id="mentorSchoolLibrary" class="mentor-tab panel hidden">
+  <div class="eyebrow">OFFICIAL TEXTBOOK COLLECTION</div>
+  <h2>SCHOOL'S LIBRARY</h2>
+  <p class="muted">Official NCERT textbook catalogue for Classes 7–12. Select a class to open the relevant textbook catalogue and CBSE curriculum references.</p>
+  <label for="mentorTextbookClass">SELECT CLASS</label>
+  <select id="mentorTextbookClass" onchange="updateTextbookLibrary('mentor')">
+   <option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option>
+  </select>
+  <div id="mentorTextbookLinks" class="task"></div>
+  <p class="small">Textbooks are opened from official NCERT sources. Check the current CBSE curriculum for the prescribed syllabus.</p>
  </div>
  <div id="mentorAILibrary" class="mentor-tab panel hidden">
   <h2>AI LIBRARY · MENTOR REVIEW</h2><p class="muted">Create the shared AI resource, add a separate mentor customisation and review the student's version.</p>
@@ -1343,6 +1369,21 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
  function syncMentorWorkspace(){syncWorkspace("mentor");}
 
  function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function textbookLibraryMarkup(grade){
+ const n=String(grade||7);
+ return '<h3>CLASS '+escapeHTML(n)+' TEXTBOOKS</h3>'+
+  '<p>Open the NCERT textbook catalogue and select Class '+escapeHTML(n)+' to browse available subjects and books.</p>'+
+  '<p><a class="primary" href="https://ncert.nic.in/textbook.php" target="_blank" rel="noopener">OPEN NCERT TEXTBOOKS · CLASS '+escapeHTML(n)+'</a></p>'+
+  '<p><a class="secondary" href="https://epathshala.nic.in/" target="_blank" rel="noopener">OPEN ePATHSHALA DIGITAL TEXTBOOKS</a></p>'+
+  '<p><a class="secondary" href="https://cbseacademic.nic.in/curriculum_2027.html" target="_blank" rel="noopener">CHECK CBSE CURRICULUM 2026–27</a></p>'+
+  '<p class="small">NCERT controls which titles, languages and downloadable formats are available. If a book is not listed, check the latest school/CBSE booklist.</p>';
+}
+function updateTextbookLibrary(role){
+ const student=role==="student";
+ const select=document.getElementById(student?"studentTextbookClass":"mentorTextbookClass");
+ const target=document.getElementById(student?"studentTextbookLinks":"mentorTextbookLinks");
+ if(select&&target)target.innerHTML=textbookLibraryMarkup(select.value);
+}
 function renderLibraryViews(){
  const notes=libRead(LIB_KEYS.notes,[]),resources=libRead(LIB_KEYS.resources,[]);
  const noteHTML=notes.length?notes.map((n,i)=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p>'+(n.photo?'<img src="'+n.photo+'" alt="Student note attachment" style="max-width:100%;max-height:360px;border-radius:10px">':'')+'<label>RED-PEN CORRECTION / FEEDBACK</label><textarea id="mentorCorrection'+i+'" style="border:2px solid #d33;color:#b21f2d" placeholder="Write corrections, explain mistakes or what to improve...">'+escapeHTML(n.correction||'')+'</textarea><button class="primary" onclick="saveMentorCorrection('+i+')">SAVE RED-PEN FEEDBACK</button><button class="secondary" onclick="editStudentNoteAsMentor('+i+')">EDIT STUDENT NOTE</button></div>').join(""):'<p class="muted">No student notes have been added.</p>';
@@ -1379,7 +1420,7 @@ function saveAIBase(){const v=document.getElementById("aiLibraryContent").value.
 function saveAICustom(role){const id=role==="student"?"studentAICustom":"mentorAICustom";const v=document.getElementById(id).value.trim();libWrite(role==="student"?LIB_KEYS.studentAI:LIB_KEYS.mentorAI,v);if(role==="student")libWrite(LIB_KEYS.approval,false);renderLibraryViews();alert("Your separate customisation has been saved.");}
 function approveStudentAIVersion(){if(!libRead(LIB_KEYS.studentAI,"")){document.getElementById("mentorAIReviewMessage").textContent="There is no student version to approve.";return;}libWrite(LIB_KEYS.approval,true);renderLibraryViews();document.getElementById("mentorAIReviewMessage").textContent="Student version marked as approved on this device.";}
 
-document.addEventListener('DOMContentLoaded',renderLibraryViews);
+document.addEventListener('DOMContentLoaded',()=>{renderLibraryViews();updateTextbookLibrary("student");updateTextbookLibrary("mentor");});
 
 const plannerPhotos={};
 const plannerPhotoUrls={};
