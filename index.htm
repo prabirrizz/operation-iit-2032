@@ -1035,7 +1035,7 @@ async function askAcademicAI(message,mode,outputId){
  if(!message.trim()){output.textContent="Enter an academic question first.";return;}
  output.textContent="Thinking through your question...";
  const history=aiChatHistory(mode),chatId=aiActiveChatId(mode),entry={id:Date.now(),chatId,title:message.trim().slice(0,54),question:message.trim(),answer:"Thinking…",image:"",createdAt:new Date().toISOString()};
- history.push(entry);await saveAIChatHistory(mode,history);renderAIChat(mode);
+ history.push(entry);saveAIChatHistory(mode,history);renderAIChat(mode);
  try{
   const response=await fetch("/api/study-ai",{
    method:"POST",
@@ -1774,52 +1774,6 @@ async function generateAnswerVisual(question,mode,output,answer="",verifiedGrade
   status.textContent="Image unavailable for this answer: "+(error.message||"Please try again later.");
  }
 }
-
-async function generateAcademicImage(mode){
- const student=mode==="student";
- const promptBox=document.getElementById(student?"studentImagePrompt":"mentorImagePrompt");
- const status=document.getElementById(student?"studentImageStatus":"mentorImageStatus");
- const result=document.getElementById(student?"studentImageResult":"mentorImageResult");
- const token=student
-  ? (localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"")
-  : (localStorage.getItem("mentor_access_token")||sessionStorage.getItem("mentor_access_token")||"");
- const grade=Number(student
-  ? (localStorage.getItem("student_grade")||studentGradeValue)
-  : (localStorage.getItem("mentor_student_class")||sessionStorage.getItem("mentor_student_class")||document.getElementById("plannerGrade").value));
- const prompt=promptBox.value.trim();
- if(!token){status.textContent="Please sign in again before generating an image.";return;}
- if(!Number.isInteger(grade)||grade<7||grade>12){status.textContent="Select a valid class from 7 to 12.";return;}
- if(prompt.length<8){status.textContent="Describe the school topic and the visual you need.";return;}
- if(prompt.length>1200){status.textContent="Please keep the description under 1,200 characters.";return;}
- status.textContent="Creating your educational image. This may take a little while…";
- result.replaceChildren();
- try{
-  const response=await fetch("/api/educational-image",{
-   method:"POST",
-   headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-   body:JSON.stringify({prompt,grade,mode})
-  });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Image generation failed.");
-  if(!data.image)throw new Error("The image provider returned no image.");
-  const image=document.createElement("img");
-  const storedImage=await compressStudyImage(data.image);
-  image.src=storedImage;
-  image.alt="AI-generated educational illustration: "+prompt.slice(0,160);
-  image.loading="lazy";
-  const download=document.createElement("a");
-  download.href=data.image;
-  download.download="operation-iit-study-image.png";
-  download.textContent="Save generated image";
-  result.append(image,download);
-  const history=aiChatHistory(mode);history.unshift({id:Date.now(),question:prompt,answer:"Study image generated from the Study Images tool.",image:storedImage,createdAt:new Date().toISOString()});
-  await saveAIChatHistory(mode,history);renderSavedAIImages(mode);
-  status.textContent="Image generated and saved automatically to AI Library. Please verify all labels, arrows and facts before using it for study.";
- }catch(error){
-  status.textContent=error.message||"Could not generate the image. Please try again.";
- }
-}
-
 
 const studyDiagramCache={};
 function diagramEscape(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
