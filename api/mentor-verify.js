@@ -13,9 +13,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Enter the Student Access Code, mentor email and eight-digit OTP." });
     }
 
-    const approvedMentorEmail = String(process.env.APPROVED_MENTOR_EMAIL || "").trim().toLowerCase();
-    if (!approvedMentorEmail) return res.status(503).json({ error: "Mentor access is not configured yet. The site owner must approve a mentor email in Vercel." });
-    if (email !== approvedMentorEmail) return res.status(403).json({ error: "This email is not approved for mentor access." });
 
     const url = process.env.SUPABASE_URL;
     const anon = process.env.SUPABASE_ANON_KEY;
@@ -34,9 +31,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Mentor verification failed. Check the OTP and try again." });
     }
 
-    if (String(verified.user.email || "").trim().toLowerCase() !== approvedMentorEmail) {
-      return res.status(403).json({ error: "The verified account is not approved for mentor access." });
-    }
 
     const hash = crypto.createHash("sha256").update(code).digest("hex");
     const studentLookup = await fetch(
@@ -53,18 +47,18 @@ export default async function handler(req, res) {
 
     const mentorId = verified.user.id;
     const existing = await fetch(
-      `${url}/rest/v1/mentor_links?select=id,mentor_user_id,student_id&or=(student_id.eq.${student.id},mentor_user_id.eq.${mentorId})`,
-      { headers: { apikey: service, Authorization: `Bearer ${service}` } }
+      url + "/rest/v1/mentor_links?select=id,mentor_user_id,student_id&student_id=eq." + student.id,
+      { headers: { apikey: service, Authorization: "Bearer " + service } }
     );
     if (!existing.ok) {
       console.error("MENTOR LINK LOOKUP:", existing.status, await existing.text());
       return res.status(500).json({ error: "Could not check existing mentor links. Check database permissions." });
     }
     const links = await existing.json();
-    const exact = links.find(x => x.student_id === student.id && x.mentor_user_id === mentorId);
-    const conflict = links.some(x => x.student_id !== student.id || x.mentor_user_id !== mentorId);
+    const exact = links.find(x => x.mentor_user_id === mentorId);
+    const conflict = links.some(x => x.mentor_user_id !== mentorId);
     if (conflict) {
-      return res.status(409).json({ error: "This student or mentor account is already linked to another account. Contact the site administrator." });
+      return res.status(409).json({ error: "This student is already connected to another mentor. Ask the student or site administrator to review the connection." });
     }
 
     if (!exact) {
