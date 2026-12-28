@@ -941,7 +941,7 @@ function formatAcademicReply(value){
  flushParagraph();flushList();
  return blocks.join("");
 }
-function aiChatKey(mode){return mode==="mentor"?"oii_lib_ai_mentor":"oii_lib_ai_student";}
+function aiChatKey(mode){return mode==="mentor"?mentorStudentStorageKey("oii_lib_ai_mentor"):"oii_lib_ai_student";}
 function aiChatHistory(mode){try{return JSON.parse(localStorage.getItem(aiChatKey(mode))||"[]");}catch{return [];}}
 function saveAIChatHistory(mode,history){localStorage.setItem(aiChatKey(mode),JSON.stringify(history.slice(-60)));scheduleWorkspaceSync();}
 function renderAIChat(mode){
@@ -1372,6 +1372,9 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
    const raw=localStorage.getItem(workspaceLocalKey(key,role));
    if(raw!==null){try{data[field]=JSON.parse(raw);if(field==="notes"&&Array.isArray(data[field])){data[field]=data[field].map((note,index)=>({...note,id:note.id||("note-"+Date.now()+"-"+index)}));localStorage.setItem(workspaceLocalKey(key,role),JSON.stringify(data[field]));}}catch(e){}}
   }
+  const chatKey=role==="mentor"?"oii_lib_ai_mentor":"oii_lib_ai_student";
+  const chatRaw=localStorage.getItem(workspaceLocalKey(chatKey,role));
+  if(chatRaw!==null){try{data.aiChats=JSON.parse(chatRaw);}catch(e){}}
   if(role==="student"){
    const checklist={},attendance={};
    for(let i=0;i<localStorage.length;i++){
@@ -1401,6 +1404,10 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
    }
    if(role==="student"){
     for(const field of ["checklist","attendance"]){if(data[field]&&typeof data[field]==="object")for(const [key,value] of Object.entries(data[field]))localStorage.setItem(key,String(value));}
+   }
+   if(Array.isArray(data.aiChats)){
+    const chatKey=role==="mentor"?"oii_lib_ai_mentor":"oii_lib_ai_student";
+    localStorage.setItem(workspaceLocalKey(chatKey,role),JSON.stringify(data.aiChats));
    }
    if(data.yearlyPlan&&role==="mentor")localStorage.setItem(mentorStudentStorageKey("mentor_yearly_plan"),JSON.stringify(data.yearlyPlan));
    if(data.yearlyPlan&&role==="student")localStorage.setItem("mentor_yearly_plan",JSON.stringify(data.yearlyPlan));
