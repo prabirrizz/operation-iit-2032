@@ -153,7 +153,7 @@ export default async function handler(req, res) {
     if (task === "chat") {
       const quickReply = greetingReply(message);
       if (quickReply) return res.status(200).json({ success: true, answer: quickReply, model: "AIMAGEG", mode, grade });
-      const identityQuestion = /\\b(do you know who i am|who am i|do you know my name|what is my name|whats my name|what's my name)\\b/i.test(message);
+      const identityQuestion = /\b(do you know who i am|who am i|do you know my name|what is my name|whats my name|what's my name)\b/i.test(message);
       const verifiedName = String(identity.user_metadata?.full_name || identity.user_metadata?.name || "").trim().slice(0, 80);
       if (identityQuestion && verifiedName) {
         return res.status(200).json({ success: true, answer: `Yes! You're ${verifiedName}. 😊 I know that from the name on your verified account.`, model: "AIMAGEG", mode, grade });
