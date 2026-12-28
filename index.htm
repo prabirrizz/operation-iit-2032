@@ -364,6 +364,11 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 <section id="mentorDashboard" class="hidden section">
  <div class="eyebrow">MISSION CONTROL · MENTOR</div>
  <h1 style="font-size:30px">MENTOR COMMAND CENTER</h1>
+ <div class="panel" style="margin:12px 0;padding:15px">
+  <label for="mentorStudentSwitcher">ACTIVE STUDENT WORKSPACE</label>
+  <select id="mentorStudentSwitcher" onchange="switchMentorStudent(this.value)"><option value="">Connect a student to begin</option></select>
+  <p id="mentorActiveStudentLabel" class="notice">Select a connected student to manage their workspace.</p>
+ </div>
  <div class="nav">
   <button class="active" onclick="mentorTab('mentorOverview',this)">OVERVIEW</button>
   <button onclick="mentorTab('mentorPlan',this)">YEARLY PLANNER</button>
@@ -851,13 +856,38 @@ async function startMentorVerification(){
 
 function mentorRead(key){return localStorage.getItem(key)||sessionStorage.getItem(key)||"";}
 function mentorWrite(key,value){const remember=localStorage.getItem("mentor_refresh_token")!==null;mentorStore(key,value,remember);}
-function renderMentorStudents(){
- const box=document.getElementById("mentorConnectedStudents");if(!box)return;
- let students=[];try{students=JSON.parse(mentorRead("mentor_connected_students")||"[]");}catch(e){}
- if(!students.length){const id=mentorRead("mentor_student_id"),grade=mentorRead("mentor_student_class");if(id)students=[{id:id,currentClass:grade||"—"}];}
- box.innerHTML=students.length?students.map((s,i)=>'<div class="task"><strong>Student '+(i+1)+'</strong><p class="small">Class '+String(s.currentClass||"—")+' · Account '+String(s.id||"").slice(0,8)+'</p></div>').join(""):"No students connected yet.";
-}
-async function addMentorStudent(){
+function getMentorStudents(){
+  let students=[];try{students=JSON.parse(mentorRead("mentor_connected_students")||"[]");}catch(e){}
+  if(!students.length){const id=mentorRead("mentor_student_id"),grade=mentorRead("mentor_student_class");if(id)students=[{id:id,currentClass:grade||"—"}];}
+  return students.filter(s=>s&&s.id);
+ }
+ function renderMentorStudents(){
+  const students=getMentorStudents(),box=document.getElementById("mentorConnectedStudents"),select=document.getElementById("mentorStudentSwitcher");
+  const active=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id");
+  if(select){select.innerHTML="";students.forEach((s,i)=>{const option=document.createElement("option");option.value=s.id;option.textContent="Student "+(i+1)+" · Class "+(s.currentClass||"—");select.appendChild(option);});if(students.length){select.value=students.some(s=>s.id===active)?active:students[0].id;}else{const option=document.createElement("option");option.value="";option.textContent="Connect a student to begin";select.appendChild(option);}}
+  if(box){box.replaceChildren();if(!students.length){box.textContent="No students connected yet.";return;}students.forEach((s,i)=>{const card=document.createElement("div");card.className="task";const heading=document.createElement("strong");heading.textContent="Student "+(i+1)+(s.id===active?" · ACTIVE":"");const details=document.createElement("p");details.className="small";details.textContent="Class "+(s.currentClass||"—")+" · Account "+String(s.id).slice(0,8);const action=document.createElement("button");action.type="button";action.className=s.id===active?"primary":"secondary";action.textContent=s.id===active?"CURRENT WORKSPACE":"OPEN STUDENT WORKSPACE";action.onclick=()=>switchMentorStudent(s.id);card.append(heading,details,action);box.appendChild(card);});}
+ }
+ function switchMentorStudent(id){
+  const student=getMentorStudents().find(s=>s.id===id);if(!student)return;
+  const remember=localStorage.getItem("mentor_refresh_token")!==null;mentorStore("mentor_selected_student_id",student.id,remember);mentorStore("mentor_selected_student_class",String(student.currentClass||"—"),remember);
+  const index=getMentorStudents().findIndex(s=>s.id===student.id)+1;
+  const label=document.getElementById("mentorActiveStudentLabel");if(label)label.textContent="Active workspace: Student "+index+" · Class "+(student.currentClass||"—")+" · Account "+String(student.id).slice(0,8);
+  const profile=document.getElementById("mentorStudentProfile");if(profile)profile.textContent="Selected student · Class "+(student.currentClass||"—")+" · Account "+String(student.id).slice(0,8);
+  const grade=document.getElementById("plannerGrade");if(grade&&Number(student.currentClass)>=7&&Number(student.currentClass)<=12)grade.value=String(student.currentClass);
+  currentYearlyPlan=[];const output=document.getElementById("yearlyPlanOutput");if(output)output.replaceChildren();
+  const saved=localStorage.getItem(mentorStudentStorageKey("mentor_yearly_plan"));if(saved){try{const plan=JSON.parse(saved);if(plan&&Array.isArray(plan.months)){currentYearlyPlan=plan.months;renderSavedMentorPlan(plan);}}catch(e){}}
+  renderLibraryViews();renderMentorStudents();
+ }
+ function mentorStudentStorageKey(base){
+  const selected=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id"),primary=mentorRead("mentor_student_id");
+  return selected&&primary&&selected!==primary?base+"__student_"+selected:base;
+ }
+ function renderSavedMentorPlan(plan){
+  const output=document.getElementById("yearlyPlanOutput");if(!output)return;output.replaceChildren();
+  (plan.months||[]).forEach(item=>{const card=document.createElement("div");card.className="task";const title=document.createElement("strong");title.textContent=item.month||"Monthly target";const body=document.createElement("p");body.textContent=item.target||"";card.append(title,body);output.appendChild(card);});
+  const message=document.getElementById("plannerMessage");if(message)message.textContent="Loaded the saved plan for this student. Review it before making changes.";
+ }
+ async function addMentorStudent(){
  const code=document.getElementById("additionalStudentCode").value.trim().toUpperCase();
  const out=document.getElementById("addStudentMessage");const token=mentorRead("mentor_access_token");
  if(!/^[A-F0-9]{16}$/.test(code)){out.textContent="Enter a valid 16-character Student Access Code.";return;}
@@ -890,8 +920,10 @@ async function verifyMentor(){
   mentorStore("mentor_student_id",d.student.id,remember);
   mentorStore("mentor_student_class",String(d.student.currentClass),remember);
   mentorStore("mentor_connected_students",JSON.stringify([{id:d.student.id,currentClass:d.student.currentClass}]),remember);
+  mentorStore("mentor_selected_student_id",d.student.id,remember);
+  mentorStore("mentor_selected_student_class",String(d.student.currentClass),remember);
   document.getElementById("mentorStudentProfile").textContent="Linked student account · Class "+d.student.currentClass;
-  renderMentorStudents();
+  renderMentorStudents();switchMentorStudent(d.student.id);
   sessionStorage.removeItem("pending_mentor_code");sessionStorage.removeItem("pending_mentor_email");
   show("mentorDashboard");
  }catch(e){out.textContent=e.message;}
@@ -1054,9 +1086,10 @@ function publishYearlyPlan(){
 }
 
 const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes",resources:"oii_lib_mentor_resources",base:"oii_lib_ai_base",studentAI:"oii_lib_ai_student",mentorAI:"oii_lib_ai_mentor",approval:"oii_lib_ai_approval"};
-function libRead(key,fallback){try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}catch{return fallback;}}
-function libWrite(key,value){localStorage.setItem(key,JSON.stringify(value));}
-function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+ function libStorageKey(key){const dashboard=document.getElementById("mentorDashboard");const mentorActive=dashboard&&!dashboard.classList.contains("hidden");return mentorActive?mentorStudentStorageKey(key):key;}
+ function libRead(key,fallback){try{return JSON.parse(localStorage.getItem(libStorageKey(key))||JSON.stringify(fallback));}catch{return fallback;}}
+ function libWrite(key,value){localStorage.setItem(libStorageKey(key),JSON.stringify(value));}
+ function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function renderLibraryViews(){
  const notes=libRead(LIB_KEYS.notes,[]),resources=libRead(LIB_KEYS.resources,[]);
  const noteHTML=notes.length?notes.map((n,i)=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p>'+(n.photo?'<img src="'+n.photo+'" alt="Student note attachment" style="max-width:100%;max-height:360px;border-radius:10px">':'')+'<label>RED-PEN CORRECTION / FEEDBACK</label><textarea id="mentorCorrection'+i+'" style="border:2px solid #d33;color:#b21f2d" placeholder="Write corrections, explain mistakes or what to improve...">'+escapeHTML(n.correction||'')+'</textarea><button class="primary" onclick="saveMentorCorrection('+i+')">SAVE RED-PEN FEEDBACK</button><button class="secondary" onclick="editStudentNoteAsMentor('+i+')">EDIT STUDENT NOTE</button></div>').join(""):'<p class="muted">No student notes have been added.</p>';
