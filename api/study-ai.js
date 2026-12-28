@@ -69,6 +69,8 @@ export default async function handler(req, res) {
     if (!authCheck.ok) {
       return res.status(401).json({ error: "Your session has expired. Please sign in again." });
     }
+    const identity = await authCheck.json();
+    if (!identity?.id) return res.status(401).json({ error: "Your account identity could not be verified." });
 
     const body = req.body || {};
     const message = String(body.message || "").trim();
@@ -106,6 +108,38 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Select a class between 7 and 12." });
     }
 
+    // Verified account data is authoritative; ignore a stale or edited browser class.
+    if (mode === "student") {
+      const profileResponse = await fetch(
+        process.env.SUPABASE_URL + "/rest/v1/students?user_id=eq." + encodeURIComponent(identity.id) + "&select=current_class",
+        { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY } }
+      );
+      if (!profileResponse.ok) return res.status(500).json({ error: "Could not verify your registered class." });
+      const profiles = await profileResponse.json();
+      if (profiles.length !== 1) return res.status(403).json({ error: "Your student profile was not found. Please sign in again or contact the administrator." });
+      grade = Number(profiles[0].current_class);
+    } else {
+      const selectedStudentId = String(body.student_id || "").trim();
+      if (selectedStudentId) {
+        const linkResponse = await fetch(
+          process.env.SUPABASE_URL + "/rest/v1/mentor_links?mentor_user_id=eq." + encodeURIComponent(identity.id) + "&student_id=eq." + encodeURIComponent(selectedStudentId) + "&select=student_id",
+          { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY } }
+        );
+        if (!linkResponse.ok) return res.status(500).json({ error: "Could not verify the selected student." });
+        const links = await linkResponse.json();
+        if (!links.length) return res.status(403).json({ error: "You are not connected to the selected student." });
+        const profileResponse = await fetch(
+          process.env.SUPABASE_URL + "/rest/v1/students?id=eq." + encodeURIComponent(selectedStudentId) + "&select=current_class",
+          { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY } }
+        );
+        if (!profileResponse.ok) return res.status(500).json({ error: "Could not load the selected student's class." });
+        const profiles = await profileResponse.json();
+        if (profiles.length !== 1) return res.status(404).json({ error: "Selected student profile was not found." });
+        grade = Number(profiles[0].current_class);
+      }
+    }
+    if (!Number.isInteger(grade) || grade < 7 || grade > 12) return res.status(400).json({ error: "The verified student class is invalid. Please update the student profile." });
+
     if (task === "chat" && !isAcademicRequest(message)) {
       return res.status(200).json({
         success: true,
@@ -131,10 +165,15 @@ Stream: ${stream || "Not specified"}
 Mode: ${mode}
 
 TEACHING RULES:
-- Teach at the level appropriate to the selected class. Do not give a generic explanation for every class.
+- Teach at the level appropriate to the verified registered class shown in STUDENT CONTEXT. This class is authoritative and controls vocabulary, depth, examples, assumed prior knowledge, syllabus references and difficulty.
+- For Classes 7–8, use simple middle-school language and concrete everyday examples; avoid high-school terminology unless you define it.
+- For Classes 9–10, use CBSE secondary-school depth, definitions, standard formulas and exam-style reasoning.
+- For Classes 11–12, use the relevant senior-secondary subject depth and the student's registered stream/subject combination. Never answer at a different class level.
 - Support Classes 7–12 and applicable CBSE/NCERT subjects.
 - Explain concepts clearly, step by step, with definitions, examples, formulas where relevant, and a short knowledge check when useful.
 - Write like a helpful human tutor in a natural chat conversation: clear paragraphs, useful headings and bullet points when appropriate.
+- Whenever the answer contains a sequence, multiple reasons, features, steps, examples, advantages/disadvantages, or a set of facts, format it as a real Markdown bullet list or numbered list. Put EVERY list item on its own separate line, starting with "- " for bullets or "1. " for numbered steps. Never squeeze multiple points into one paragraph separated by commas, semicolons, or inline numbering.
+- Use short paragraphs only for introductions, transitions and explanations. Do not turn a requested list into a paragraph. If the user asks "in points", "bullet points", "steps", or "list", the requested content must be a proper list.
 - Never put the complete answer inside quotation marks. Do not add opening or closing quote marks around ordinary explanations, revision sheets, tests or study plans. Use quotation marks only when quoting a short source phrase that genuinely needs quoting.
 - Keep the tone friendly, relaxed, encouraging and lightly playful, while remaining respectful and suitable for school students. Do not use slurs, insults, sexual language, or personal pet names.
 - For ordinary academic questions, answer the question directly. NEVER output HTML, JavaScript, Python, JSON, website source code, or any other program code unless the student explicitly asks for a programming lesson or code.
