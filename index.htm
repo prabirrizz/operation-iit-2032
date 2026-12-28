@@ -989,6 +989,8 @@ async function askAcademicAI(message,mode,outputId){
  if(!Number.isInteger(grade)||grade<7||grade>12){output.textContent="Please select a student class between 7 and 12.";return;}
  if(!message.trim()){output.textContent="Enter an academic question first.";return;}
  output.textContent="Thinking through your question...";
+ const history=aiChatHistory(mode),entry={id:Date.now(),question:message.trim(),answer:"Thinking…",image:"",createdAt:new Date().toISOString()};
+ history.push(entry);await saveAIChatHistory(mode,history);renderAIChat(mode);
  try{
   const response=await fetch("/api/study-ai",{
    method:"POST",
@@ -1004,13 +1006,14 @@ async function askAcademicAI(message,mode,outputId){
   });
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Academic AI could not answer.");
-  const history=aiChatHistory(mode);
-  const entry={id:Date.now(),question:message.trim(),answer:data.answer||"No answer was returned.",image:"",createdAt:new Date().toISOString()};
-  history.push(entry);await saveAIChatHistory(mode,history);renderAIChat(mode);
+  entry.answer=data.answer||"No answer was returned.";
+  await saveAIChatHistory(mode,history);renderAIChat(mode);
   output.textContent="Answer added to your conversation.";
   if(!data.blocked)generateAnswerVisual(message,mode,output,data.answer||"",data.grade||grade,entry.id);
  }catch(error){
-  output.textContent=error.message||"Could not connect to Academic AI. Please try again.";
+  entry.answer=error.message||"Could not connect to Academic AI. Please try again.";
+  await saveAIChatHistory(mode,history);renderAIChat(mode);
+  output.textContent=entry.answer;
  }
 }
 async function generateStudentYearlyPlan(){
@@ -1571,7 +1574,13 @@ function saveAIBase(){const v=document.getElementById("aiLibraryContent").value.
 function saveAICustom(role){const id=role==="student"?"studentAICustom":"mentorAICustom";const v=document.getElementById(id).value.trim();libWrite(role==="student"?LIB_KEYS.studentAI:LIB_KEYS.mentorAI,v);if(role==="student")libWrite(LIB_KEYS.approval,false);renderLibraryViews();alert("Your separate customisation has been saved.");}
 function approveStudentAIVersion(){if(!libRead(LIB_KEYS.studentAI,"")){document.getElementById("mentorAIReviewMessage").textContent="There is no student version to approve.";return;}libWrite(LIB_KEYS.approval,true);renderLibraryViews();document.getElementById("mentorAIReviewMessage").textContent="Student version marked as approved on this device.";}
 
-document.addEventListener('DOMContentLoaded',()=>{renderLibraryViews();renderAIChat('student');renderAIChat('mentor');renderSavedAIImages('student');renderSavedAIImages('mentor');updateTextbookLibrary("student");updateTextbookLibrary("mentor");});
+document.addEventListener('DOMContentLoaded',()=>{
+ renderLibraryViews();renderAIChat('student');renderAIChat('mentor');renderSavedAIImages('student');renderSavedAIImages('mentor');
+ updateTextbookLibrary("student");updateTextbookLibrary("mentor");
+ const studentBox=document.getElementById("aiQuestion"),mentorBox=document.getElementById("mentorAIQuestion");
+ studentBox?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();aiNotice();}});
+ mentorBox?.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();mentorNotice();}});
+});
 
 const plannerPhotos={};
 const plannerPhotoUrls={};
