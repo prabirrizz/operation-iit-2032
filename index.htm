@@ -135,7 +135,22 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  </select>
  <button class="primary wide" onclick="registerStudent()">SEND VERIFICATION CODE</button>
  <p id="registerMessage" class="notice"></p>
+ <button class="secondary wide" onclick="show('studentLogin')">ALREADY REGISTERED? SIGN IN</button>
  <button class="ghost wide" onclick="show('home')">BACK</button>
+</section>
+
+<section id="studentLogin" class="panel hidden section">
+ <div class="eyebrow">EXISTING STUDENT</div>
+ <h2>STUDENT SIGN IN</h2>
+ <p class="muted">Enter the email address already linked to your student account.</p>
+ <input id="studentLoginEmail" type="email" placeholder="Student email address" autocomplete="email">
+ <button class="primary wide" onclick="startStudentLogin()">SEND SIGN-IN CODE</button>
+ <p id="studentLoginStartMessage" class="notice"></p>
+ <label for="studentLoginOTP">Eight-digit email code</label>
+ <input id="studentLoginOTP" inputmode="numeric" maxlength="8" placeholder="Eight-digit code">
+ <button class="primary wide" onclick="verifyStudentLogin()">VERIFY AND SIGN IN</button>
+ <p id="studentLoginVerifyMessage" class="notice"></p>
+ <button class="ghost wide" onclick="show('student')">BACK TO REGISTRATION</button>
 </section>
 
 <section id="verify" class="panel hidden section">
@@ -575,7 +590,7 @@ let studentCode="";
 let studentNameValue="";
 let studentGradeValue="";
 
-const pages=["home","student","verify","success","studentDashboard","mentor","mentorVerify","mentorDashboard"];
+const pages=["home","student","studentLogin","verify","success","studentDashboard","mentor","mentorVerify","mentorDashboard"];
 
 const STUDENT_AVATAR_IMAGE="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmBanGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6T/2wBDARweHigjKE4rK06kbl1upKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKT/wAARCABIAEgDASIAAhEBAxEB/8QAGgAAAgMBAQAAAAAAAAAAAAAAAAQBAgMFBv/EADYQAAIBAgQDBAgEBwAAAAAAAAECAwARBBIhMUFRYRMicYEFI1KRobHB0TM0QmIUFTJTcoLx/8QAGAEAAwEBAAAAAAAAAAAAAAAAAAECAwT/xAAdEQACAgMBAQEAAAAAAAAAAAAAAQIRAyExEhNR/9oADAMBAAIRAxEAPwDz5NxUUU3BCscazTLmLfhxn9XU9PnUt0BnDhXkTtGKxRe2+gPhxPlWoTCR7JLOebHIvuGtErNITJK9zawJ2HQDl0rDtHKnYW5UtsBjtob2GDw/nmJ+dQTh2/rwgXrG5HzvSjEk8z1oWRwLX0o8jGThEl/LS5m/tyDK3kdjSrKVYqwII0IIsRTK5ZBtY8q1a2IURztZxokp4dG5jrwoug6IUVZ0aNyjghlNiDwoqhGuEiWWb1n4agu9uQ++3nTDO0shkewJ4DYDgB4VlD3MG7cZHC+QF/narxm+lQ+gY4krnAG43rMMR4CrYoBZBlFtNT1qcJh5MXKIowToSbdKpcBFCRlHM8ag73ANuddU+g51hjFg0ztr7Magc+dOSehR/LUw6EGXOGZvgfhR6RXlnn1b1gscutNONNaURc0oQ87G1OtYDWlIkyxA7WASfrjsrdRwP091FWgPaTNGdpVKfC4+IFFL0o6ZVN7RUfkof83+lXQhRVITmwbjjG4byIt8wKhSb6UEs1dBJlza2INudd/0dDAjyywkESnMALafbwrgqdK1gmbDzLNHbMu4OxHI0iouj09QSALnYa1imKiYd5hGeTm3/aQ9KY+6GCIGzDvOdLjkKk0bo52KhgjnvHYtcsx6k6D3UtK9hbc1cnSsW18PnVoxbsthL/xkPPOKKnCG05l4RKX+GnxIorLJByejSDSWzLCyLHLaT8NwUfwPHy3q7o0UjI+6nXrWBFOYSWOYxxz2zpojHZh7J+nurWWtkLeiYo5JNUQkc9hTMOEHaKJ3IW/eCC5tTIbUqb3BsQdxUst7cxtXO8rs644I0dArDL3kkS3QikPSMEErK0cvfUWYjUW69ajLfffqAaCt99aX0/B/K+nOfDTKL5cw/b9qUkJuQQRbga7rMFBJOg1NKYx4VRJZ1DMNUTi3j+351cMjbqjLJijFWmIy+owgjOkk1mYclGw89/dRS8kjyyNJIczMbk0V0JUc7LFTVSKKKAGoMe8YCSr2qDQG9mXwP0NPR46BxpKoPKQZT9qKKiWOL2aQySjw2EqkXDIfCRfvVHxUKDvTRD/bMfcKKKxjjTZq8sqE5/SKAnsULN7Ug0Hgv3pB3eRy8jFmO5J1NFFdEYqPDnlJy6VoooqhH//Z";
 const MENTOR_AVATAR_IMAGE="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmBanGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6T/2wBDARweHigjKE4rK06kbl1upKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKT/wAARCABIAEgDASIAAhEBAxEB/8QAGgAAAwADAQAAAAAAAAAAAAAAAAMEAQIFBv/EADUQAAIBAgQDBAcIAwAAAAAAAAECAwARBBIhMRNBUQUyYXEUIoGRobHBBhUzQnKS0fA0UmL/xAAXAQADAQAAAAAAAAAAAAAAAAAAAQID/8QAHBEBAQEAAgMBAAAAAAAAAAAAAAERAkESITED/9oADAMBAAIRAxEAPwDztFFNw8BnkIzBUUZnc7KOtINYYZJ3yRIWbfTl59KpXDYeP8WVpW/1i2/cfoKYzApwolKQ9Ob+LdfLYUiaTJYIfWqdtBpeBBcYSIDq7M31FY4sDb4WA/pZlPzqQksbsb+danSn4msaHDSdxngbo/rL7xqPdSJoZIWAkWwOqkG4YeB50RzEWzarVSNlUoRnibUofmOh8aXuEgop2Ih4LAqc0baq30PiKKqXQTVxXgwpBsdHk8+Q9g+JqbCIJcVEh2LC/lzprOZZGkb8zE1N+4OjV18qimJ4zXFquXa1qBgfSjKykh1UZR1NKXBJqXDYaXEyokan1jvyHWu4OwcJlsxkzdQ1X4WBIII0VQCqAXtrTqm8rW04x5TtTBrgJwiMzIy5hm3pkVzGpYWNuddDtzC8Z45DoqIb+Oo0+JqEmwp7sZcplaFQ94CfxNV8G5e/aikyXBzXsaKPfQlnbGB/zBbo1v2msxCwBpeEcR4qJjsGF/LamspjdozoVJB9lO/R0aDemRSvE4dCAw6i4NLXasSyCNb8+QpE9DgsR6ThUkOj2sw6GqKh9GaCCKWAnLlFnAvcHXUf32Vh5J54ypyqpFvUvdvCps9t5diPtHEmadkRrxqbC3MjnUbMFGtZYGJ2ibvxnKw6EUo61WMLdKdixuaKHBJ2328aKoEVZK/EhTEjU6JJ4NyPtHyqOm4ebgubrnjYZXQ/mH807BAZXO2nlWh3uadNBkXixtxIGOj9PA9DSTTmdG9J9ne0VOFbDytZotV8V6edRjtDFp23bh5TxMvBsNj9bc6h7MxPomOilPcBs3kf7erO3J2h7d4yH1owhBHPSgJu2iPvSZ0JAYhgfZUyzsO8L10ftGVbHo6bPCrD41z8PAZrsSEjXvyNsv8AJ8KVzsjoGAzYph6sXdB5vyH19lFIxMwkyxxArDH3Qdz1J8TRU+Mv09z4TRRRVkZDPJAxMbWuLEEXDDoRzpubCzd4Nh2/5GZPduPjRRSwaPRQe5iMO4/XlPxps8TysrTT4dSEVbmUG9hbleiio8ruLxnEYjDNwy5bEPHGIwF9VTbqd/lUs+IknsGsqL3UUWVfIUUVeI1pHG8rhEUsx2AooorL9P0vG5F8eMsf/9k=";
@@ -605,6 +620,39 @@ async function registerStudent(){
   document.getElementById("verifyMessage").textContent="";
   show("verify");
  }catch(e){out.textContent=e.message}
+}
+
+async function startStudentLogin(){
+ const email=document.getElementById("studentLoginEmail").value.trim().toLowerCase();
+ const out=document.getElementById("studentLoginStartMessage");
+ if(!email||!email.includes("@")){out.textContent="Enter a valid email address.";return;}
+ out.textContent="Requesting sign-in code...";
+ try{
+  const response=await fetch("/api/student-login-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not request a sign-in code.");
+  out.textContent=data.message||"Check your email for a sign-in code.";
+  document.getElementById("studentLoginVerifyMessage").textContent="";
+ }catch(error){out.textContent=error.message||"Could not request a sign-in code.";}
+}
+async function verifyStudentLogin(){
+ const email=document.getElementById("studentLoginEmail").value.trim().toLowerCase();
+ const token=document.getElementById("studentLoginOTP").value.trim();
+ const out=document.getElementById("studentLoginVerifyMessage");
+ if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[0-9]{8}$/.test(token)){out.textContent="Enter your email and the eight-digit code.";return;}
+ out.textContent="Verifying student account...";
+ try{
+  const response=await fetch("/api/student-login-verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,token})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Sign-in failed.");
+  studentEmail=data.email||email;studentNameValue=data.name||"Student";studentGradeValue=String(data.currentClass||"");studentCode=data.studentAccessCode||"";
+  localStorage.setItem("student_access_token",data.session.access_token);
+  localStorage.setItem("student_refresh_token",data.session.refresh_token);
+  localStorage.setItem("student_access_code",studentCode);
+  localStorage.setItem("student_name",studentNameValue);
+  localStorage.setItem("student_email",studentEmail);
+  localStorage.setItem("student_grade",studentGradeValue);
+  document.getElementById("studentLoginOTP").value="";
+  show("success");
+ }catch(error){out.textContent=error.message||"Sign-in failed. Check your code and try again.";}
 }
 
 async function verifyStudent(){
@@ -926,9 +974,10 @@ async function verifyMentor(){
   mentorStore("mentor_selected_student_id",d.student.id,remember);
   mentorStore("mentor_selected_student_class",String(d.student.currentClass),remember);
   document.getElementById("mentorStudentProfile").textContent="Linked student account · Class "+d.student.currentClass;
-  renderMentorStudents();switchMentorStudent(d.student.id);
+  renderMentorStudents();
   sessionStorage.removeItem("pending_mentor_code");sessionStorage.removeItem("pending_mentor_email");
   show("mentorDashboard");
+  switchMentorStudent(d.student.id);
  }catch(e){out.textContent=e.message;}
 }
 
