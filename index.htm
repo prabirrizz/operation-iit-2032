@@ -716,7 +716,7 @@ function buildChecklist(){
    const check=document.createElement("input");check.type="checkbox";
    check.checked=localStorage.getItem(key)==="1";
    check.addEventListener("change",()=>{
-    localStorage.setItem(key,check.checked?"1":"0");updateProgress();
+    localStorage.setItem(key,check.checked?"1":"0");updateProgress();scheduleWorkspaceSync();
    });
    label.appendChild(check);label.appendChild(document.createTextNode(topic));
    section.appendChild(label);
@@ -753,6 +753,7 @@ function markAttendance(){
  const key="oii_attendance_"+new Date().toISOString().slice(0,10);
  if(localStorage.getItem(key)){document.getElementById("attendanceStatus").textContent="Attendance already marked today.";return}
  localStorage.setItem(key,"1");
+ scheduleWorkspaceSync();
  document.getElementById("attendanceStatus").textContent="ATTENDANCE MARKED — "+today;
  document.getElementById("attendanceButton").textContent="ATTENDANCE MARKED";
  document.getElementById("attendanceButton").disabled=true;
@@ -1104,6 +1105,16 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
    const raw=localStorage.getItem(workspaceLocalKey(key,role));
    if(raw!==null){try{data[field]=JSON.parse(raw);}catch(e){}}
   }
+  if(role==="student"){
+   const checklist={},attendance={};
+   for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i);if(!key)continue;
+    if(/^oii_(7|8|9|10|11|12)_[A-Za-z ]+_[A-Za-z -]+$/.test(key))checklist[key]=localStorage.getItem(key);
+    if(/^oii_attendance_\d{4}-\d{2}-\d{2}$/.test(key))attendance[key]=localStorage.getItem(key);
+   }
+   if(Object.keys(checklist).length)data.checklist=checklist;
+   if(Object.keys(attendance).length)data.attendance=attendance;
+  }
   if(role==="mentor"){
    const plan=localStorage.getItem(mentorStudentStorageKey("mentor_yearly_plan"));
    if(plan!==null){try{data.yearlyPlan=JSON.parse(plan);}catch(e){}}
@@ -1120,6 +1131,9 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
      const allowed=role==="mentor"||field==="notes"||field==="studentAI";
      if(allowed)localStorage.setItem(workspaceLocalKey(key,role),JSON.stringify(data[field]));
     }
+   }
+   if(role==="student"){
+    for(const field of ["checklist","attendance"]){if(data[field]&&typeof data[field]==="object")for(const [key,value] of Object.entries(data[field]))localStorage.setItem(key,String(value));}
    }
    if(data.yearlyPlan&&role==="mentor")localStorage.setItem(mentorStudentStorageKey("mentor_yearly_plan"),JSON.stringify(data.yearlyPlan));
    if(data.yearlyPlan&&role==="student")localStorage.setItem("mentor_yearly_plan",JSON.stringify(data.yearlyPlan));
