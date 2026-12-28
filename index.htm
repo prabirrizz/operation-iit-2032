@@ -282,7 +282,9 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <div class="eyebrow">EXISTING STUDENT</div>
  <h2>STUDENT SIGN IN</h2>
  <p class="muted">Enter the email address already linked to your student account.</p>
- <input id="studentLoginEmail" type="email" placeholder="Student email address" autocomplete="email">
+ <input id="studentLoginEmail" type="email" placeholder="Account email address" autocomplete="email">
+  <label for="studentLoginClass">Class for Student Mode</label>
+  <select id="studentLoginClass"><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
  <button class="primary wide" onclick="startStudentLogin()">SEND SIGN-IN CODE</button>
  <p id="studentLoginStartMessage" class="notice"></p>
  <label for="studentLoginOTP">Eight-digit email code</label>
@@ -776,7 +778,7 @@ async function verifyStudentLogin(){
  if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[0-9]{8}$/.test(token)){out.textContent="Enter your email and the eight-digit code.";return;}
  out.textContent="Verifying student account...";
  try{
-  const response=await fetch("/api/student-login-verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,token})});
+  const response=await fetch("/api/student-login-verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,token,currentClass:Number(document.getElementById("studentLoginClass").value)})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Sign-in failed.");
   studentEmail=data.email||email;studentNameValue=data.name||"Student";studentGradeValue=String(data.currentClass||"");studentCode=data.studentAccessCode||"";
   localStorage.setItem("student_access_token",data.session.access_token);
