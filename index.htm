@@ -255,8 +255,6 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 <div class="input-tools">
  <input id="noteBodyPhotoInput" type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'noteBody')">
  <button type="button" class="secondary tool-button" onclick="document.getElementById('noteBodyPhotoInput').click()">📷 TAKE / ADD PHOTO</button>
- <button type="button" class="secondary tool-button" onclick="startDictation('noteBody')">🎙 SPEAK</button>
- <span class="small" id="noteBodyVoiceStatus">Camera and microphone ready</span>
 </div>
 <div class="photo-preview" id="noteBodyPhotoPreview"></div>
    <button class="primary" onclick="saveStudentNote()">SAVE NOTE</button>
@@ -412,8 +410,6 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 <div class="input-tools">
  <input id="mentorResourceDescriptionPhotoInput" type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'mentorResourceDescription')">
  <button type="button" class="secondary tool-button" onclick="document.getElementById('mentorResourceDescriptionPhotoInput').click()">📷 TAKE / ADD PHOTO</button>
- <button type="button" class="secondary tool-button" onclick="startDictation('mentorResourceDescription')">🎙 SPEAK</button>
- <span class="small" id="mentorResourceDescriptionVoiceStatus">Camera and microphone ready</span>
 </div>
 <div class="photo-preview" id="mentorResourceDescriptionPhotoPreview"></div>
   <button class="primary" onclick="saveMentorResource()">ADD RESOURCE</button><div id="mentorResourceList"></div>
@@ -994,13 +990,13 @@ function startDictation(id){
  };
  recognition.onend=()=>{
   if(window.activePlannerRecognition===recognition)window.activePlannerRecognition=null;
-  live.classList.add("paused");
-  stopButton.classList.add("hidden");
+  live.remove();
+  stopButton.remove();
   if(micButton)micButton.classList.remove("hidden");
   if(status)status.textContent=stoppedByUser?"Voice input stopped. You can edit the text.":(finalText?"Voice text added. You can continue editing.":"Voice input ended.");
  };
  try{recognition.start();}catch(e){
-  live.classList.add("paused");stopButton.classList.add("hidden");
+  live.remove();stopButton.remove();
   if(micButton)micButton.classList.remove("hidden");
   if(status)status.textContent="Could not start microphone. Try again.";
  }
