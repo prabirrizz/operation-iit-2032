@@ -103,7 +103,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <h2>SELECT ACCESS MODE</h2>
   <div class="grid">
   <button class="primary wide" onclick="studentAccessClick()">STUDENT MODE →</button>
-   <button class="secondary wide" onclick="show('mentor')">MENTOR MODE →</button>
+   <button class="secondary wide" onclick="mentorAccessClick()">MENTOR MODE →</button>
   </div>
  </div>
 </section>
@@ -238,18 +238,23 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <div class="eyebrow">AUTHORISED INSTRUCTOR</div>
  <h2>MENTOR ACCESS</h2>
  <p class="muted">MENTOR / INSTRUCTOR: FATHER</p>
- <input id="mentorAccessCode" placeholder="Student Access Code" autocomplete="off">
- <input id="mentorEmail" type="email" placeholder="Registered mentor email">
- <button class="primary wide" onclick="mentorNotice()">VERIFY STUDENT & SEND OTP</button>
- <p id="mentorMessage" class="notice">Mentor verification backend is not connected yet.</p>
+ <p class="muted">Enter the Student Access Code shared by your student.</p>
+ <input id="mentorAccessCode" maxlength="16" placeholder="16-character Student Access Code" autocomplete="off">
+ <input id="mentorEmail" type="email" placeholder="Your mentor email address" autocomplete="email">
+ <label><input id="mentorRememberMe" type="checkbox"> Remember this mentor on this device</label>
+ <button class="primary wide" onclick="startMentorVerification()">VERIFY STUDENT & SEND OTP</button>
+ <p id="mentorMessage" class="notice">A verification code will be sent after the student code is checked.</p>
  <button class="ghost wide" onclick="show('home')">BACK</button>
 </section>
 
 <section id="mentorVerify" class="panel hidden section">
- <h2>MENTOR EMAIL VERIFICATION</h2>
+ <div class="eyebrow">MENTOR IDENTITY CHECK</div>
+ <h2>VERIFY MENTOR EMAIL</h2>
+ <p class="muted">Enter the eight-digit code sent to your email.</p>
  <input id="mentorOTP" inputmode="numeric" maxlength="8" placeholder="Eight-digit OTP">
- <button class="primary wide" onclick="mentorNotice()">VERIFY MENTOR</button>
+ <button class="primary wide" onclick="verifyMentor()">VERIFY & OPEN MENTOR DASHBOARD</button>
  <p id="mentorVerifyMessage" class="notice"></p>
+ <button class="ghost wide" onclick="show('mentor')">BACK</button>
 </section>
 
 <section id="mentorDashboard" class="hidden section">
@@ -314,6 +319,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button class="primary wide" onclick="mentorNotice()">ASK AI MENTOR</button>
   <p class="notice">AI service connection pending.</p>
  </div>
+ <button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
  <div id="mentorTasks" class="mentor-tab panel hidden">
   <h2>ASSIGNMENTS & INSTRUCTIONS</h2>
   <textarea id="mentorInstruction" placeholder="Write instructions for your student"></textarea>
@@ -531,7 +537,82 @@ function aiNotice(){
  document.getElementById("aiMessage").textContent="The AI service has not been connected yet. Your question is ready, but no AI response can be generated until we configure the secure AI backend.";
 }
 function mentorNotice(){
- alert("This mentor feature needs its secure backend endpoint. It is not active yet.");
+ alert("This mentor feature is not connected yet.");
+}
+
+function mentorStore(key,value,remember){
+ const store = remember ? localStorage : sessionStorage;
+ store.setItem(key,value);
+ if(remember) sessionStorage.removeItem(key);
+ else localStorage.removeItem(key);
+}
+
+async function mentorAccessClick(){
+ const refreshToken = localStorage.getItem("mentor_refresh_token") || sessionStorage.getItem("mentor_refresh_token");
+ if(refreshToken){
+  try{
+   const r=await fetch("/api/refresh",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({refresh_token:refreshToken})});
+   const d=await r.json();
+   if(r.ok && d.success){
+    const remember=localStorage.getItem("mentor_refresh_token")!==null;
+    mentorStore("mentor_access_token",d.access_token,remember);
+    mentorStore("mentor_refresh_token",d.refresh_token,remember);
+    const grade=localStorage.getItem("mentor_student_class")||sessionStorage.getItem("mentor_student_class")||"—";
+    document.getElementById("mentorStudentProfile").textContent="Linked student account · Class "+grade;
+    show("mentorDashboard");
+    return;
+   }
+  }catch(e){console.error("MENTOR SESSION RESTORE:",e);}
+  ["mentor_access_token","mentor_refresh_token"].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});
+ }
+ show("mentor");
+}
+
+async function startMentorVerification(){
+ const code=document.getElementById("mentorAccessCode").value.trim().toUpperCase();
+ const email=document.getElementById("mentorEmail").value.trim().toLowerCase();
+ const out=document.getElementById("mentorMessage");
+ if(!/^[A-F0-9]{16}$/.test(code)||!email){out.textContent="Enter the 16-character Student Access Code and your email.";return;}
+ out.textContent="Checking student code and sending OTP...";
+ try{
+  const r=await fetch("/api/mentor-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_access_code:code,email})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Could not send mentor OTP.");
+  sessionStorage.setItem("pending_mentor_code",code);
+  sessionStorage.setItem("pending_mentor_email",email);
+  document.getElementById("mentorVerifyMessage").textContent=d.message||"OTP sent.";
+  show("mentorVerify");
+ }catch(e){out.textContent=e.message;}
+}
+
+async function verifyMentor(){
+ const code=sessionStorage.getItem("pending_mentor_code")||"";
+ const email=sessionStorage.getItem("pending_mentor_email")||"";
+ const token=document.getElementById("mentorOTP").value.trim();
+ const out=document.getElementById("mentorVerifyMessage");
+ if(!code||!email||!/^\d{8}$/.test(token)){out.textContent="Enter the eight-digit OTP. If you refreshed, start mentor verification again.";return;}
+ out.textContent="Verifying mentor and linking student...";
+ try{
+  const r=await fetch("/api/mentor-verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_access_code:code,email,token})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Mentor verification failed.");
+  const remember=document.getElementById("mentorRememberMe").checked;
+  mentorStore("mentor_access_token",d.session.access_token,remember);
+  mentorStore("mentor_refresh_token",d.session.refresh_token,remember);
+  mentorStore("mentor_email",d.mentorEmail||email,remember);
+  mentorStore("mentor_student_id",d.student.id,remember);
+  mentorStore("mentor_student_class",String(d.student.currentClass),remember);
+  document.getElementById("mentorStudentProfile").textContent="Linked student account · Class "+d.student.currentClass;
+  sessionStorage.removeItem("pending_mentor_code");sessionStorage.removeItem("pending_mentor_email");
+  show("mentorDashboard");
+ }catch(e){out.textContent=e.message;}
+}
+
+function mentorLogout(){
+ ["mentor_access_token","mentor_refresh_token","mentor_email","mentor_student_id","mentor_student_class"].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});
+ sessionStorage.removeItem("pending_mentor_code");sessionStorage.removeItem("pending_mentor_email");
+ document.getElementById("mentorOTP").value="";
+ show("home");
 }
 function plannerNotice(){
  document.getElementById("plannerMessage").textContent="The planner interface is ready. AI generation and saving require the AI and database connections.";
