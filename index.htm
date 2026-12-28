@@ -86,11 +86,20 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  main{margin-top:20px}.panel{padding:17px}
  .month{grid-template-columns:65px 1fr}
 }
-.ai-response{white-space:normal;line-height:1.65;overflow-wrap:anywhere}
-.ai-response p{margin:0 0 12px}
+.ai-response{white-space:normal;line-height:1.82;overflow-wrap:anywhere;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;letter-spacing:.01em;color:var(--text)}
+.ai-response p{margin:0 0 14px}
 .ai-response p:last-child{margin-bottom:0}
-.ai-response h3,.ai-response h4{margin:12px 0 7px}
-.ai-response strong{font-weight:700}
+.ai-response h3,.ai-response h4{color:var(--gold);font-weight:750;line-height:1.35;margin:22px 0 10px;letter-spacing:.015em}
+.ai-response h3{font-size:20px}
+.ai-response h4{font-size:17px}
+.ai-response strong{font-weight:750;color:#fff}
+.ai-response ul,.ai-response ol{padding-left:25px;margin:8px 0 17px}
+.ai-response li{padding-left:4px;margin:7px 0;line-height:1.7}
+.ai-response pre,.ai-response code{font-family:inherit!important;white-space:normal!important;background:transparent!important;border:0!important;padding:0!important;font-size:inherit!important;color:inherit!important}
+.ai-response pre{margin:0}
+.ai-response button{margin-top:18px}
+#studentTextbookLinks,#mentorTextbookLinks{font-size:16px;line-height:1.82;padding:20px}
+#studentTextbookLinks h3,#mentorTextbookLinks h3{border-bottom:1px solid var(--border);padding-bottom:9px}
 .study-image-result img{display:block;max-width:100%;max-height:560px;object-fit:contain;border:1px solid var(--border);border-radius:12px;margin:12px auto}.study-image-result a{color:var(--gold)}
 
 .diagram-output{width:100%;overflow-x:auto;background:#f7f8f3;border-radius:12px;padding:10px;margin:12px 0;min-height:100px}.diagram-output svg{display:block;width:100%;min-width:560px;height:auto;max-height:520px}.diagram-lab label{color:var(--gold)}.diagram-lab textarea{min-height:76px}
@@ -886,12 +895,23 @@ function escapeAcademicHTML(value){
 function formatAcademicReply(value){
  let plain=String(value||"").trim();
  if((plain.startsWith('"')&&plain.endsWith('"'))||(plain.startsWith("'")&&plain.endsWith("'")))plain=plain.slice(1,-1).trim();
- let safe=escapeAcademicHTML(plain).replace(/\r\n?/g,"\n");
- safe=safe.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>");
- safe=safe.replace(/(^|\n)### (.*?)(?=\n|$)/g,"$1<h4>$2</h4>");
- safe=safe.replace(/(^|\n)## (.*?)(?=\n|$)/g,"$1<h3>$2</h3>");
- safe=safe.replace(/(^|\n)[*-] (.*?)(?=\n|$)/g,"$1• $2");
- return safe.split(/\n{2,}/).map(part=>part.trim()).filter(Boolean).map(part=>/^<h[34]>/.test(part)?part:"<p>"+part.replace(/\n/g,"<br>")+"</p>").join("");
+ plain=plain.replace(/\x60{3}[a-zA-Z0-9_-]*\s*/g,"").replace(/\x60{3}/g,"").replace(/^\s*(?:markdown|md)\s*\n/i,"");
+ const lines=escapeAcademicHTML(plain).replace(/\r\n?/g,"\n").split("\n");
+ const blocks=[];let paragraph=[],list=[],listType="";
+ const flushParagraph=()=>{if(paragraph.length){blocks.push("<p>"+paragraph.join(" ")+"</p>");paragraph=[];}};
+ const flushList=()=>{if(list.length){blocks.push("<"+listType+">"+list.map(item=>"<li>"+item+"</li>").join("")+"</"+listType+">");list=[];listType="";}};
+ for(let line of lines){
+  line=line.trim();if(!line){flushParagraph();flushList();continue;}
+  const heading=line.match(/^#{1,4}\s+(.+)$/);
+  if(heading){flushParagraph();flushList();blocks.push("<h3>"+heading[1]+"</h3>");continue;}
+  const bullet=line.match(/^(?:[-*•])\s+(.+)$/),numbered=line.match(/^\d+[.)]\s+(.+)$/);
+  if(bullet||numbered){
+   flushParagraph();const type=bullet?"ul":"ol";if(listType&&listType!==type)flushList();
+   listType=type;list.push((bullet?bullet[1]:numbered[1]).replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>"));continue;
+  }
+  flushList();line=line.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/\*(.*?)\*/g,"<em>$1</em>");paragraph.push(line);
+ }
+ flushParagraph();flushList();return blocks.join("");
 }
 async function askAcademicAI(message,mode,outputId){
  const output=document.getElementById(outputId);
