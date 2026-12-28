@@ -211,13 +211,16 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   </div>
  </div>
 
- <div id="syllabus" class="student-tab hidden section">
+<div id="syllabus" class="student-tab hidden section">
   <div class="panel">
-   <h2>ACADEMIC CHECKLIST</h2>
-   <p class="muted">Track your topics as you study. This starter checklist is editable and saved in this browser.</p>
-   <div id="checklist"></div>
-   <p class="notice">The complete grade-wise NCERT/JEE chapter database still needs to be added.</p>
+   <h2>CBSE / NCERT SYLLABUS EXPLORER</h2>
+   <p class="muted">Official curriculum and textbook sources by class. Classes 7–8 use NCERT middle-stage textbooks and CBSE learning resources; Classes 9–12 use the session-specific CBSE curriculum and each student’s registered subject combination.</p>
+   <label for="syllabusGradeSelect">CLASS</label>
+   <select id="syllabusGradeSelect" onchange="renderSyllabusSources()"><option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option></select>
+   <div id="syllabusSources" class="task"></div>
+   <p class="notice">Choose only subjects offered by your school. For Classes 11–12, use the correct subject combination and subject codes. Confirm chapter coverage against your school’s session-specific list.</p>
   </div>
+  <div class="panel"><h3>YOUR PROGRESS CHECKLIST</h3><p class="muted">Track topics as you study.</p><div id="checklist"></div></div>
  </div>
 
  <div id="planner" class="student-tab hidden section">
@@ -260,6 +263,14 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 <div class="photo-preview" id="aiQuestionPhotoPreview"></div>
    <button class="primary wide" onclick="aiNotice()">ASK STUDY ASSISTANT</button>
    <div id="aiMessage" class="notice ai-response" aria-live="polite">Ask an academic question to get started.</div>
+   <div class="task">
+    <h3>AI REVISION & TEST CREATOR</h3>
+    <input id="studentStudySubject" placeholder="Subject">
+    <textarea id="studentStudyChapters" placeholder="Exact chapters/topics from your school syllabus"></textarea>
+    <button class="secondary wide" onclick="generateStudyTask('revision','student')">CREATE REVISION SHEET</button>
+    <button class="primary wide" onclick="generateStudyTask('test','student')">CREATE PRACTICE TEST + ANSWERS</button>
+    <div id="studentStudyTaskOutput" class="notice ai-response" aria-live="polite">Generated material appears here.</div>
+   </div>
    <div class="task">
     <h3>EDUCATIONAL IMAGE CREATOR</h3>
     <p class="muted">Create a visual illustration for a school topic. Check scientific labels and facts against your textbook.</p>
@@ -476,6 +487,14 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 <div class="photo-preview" id="mentorAIQuestionPhotoPreview"></div>
   <button class="primary wide" onclick="mentorNotice()">ASK AI MENTOR</button>
   <div id="mentorAIMessage" class="notice ai-response" aria-live="polite">Ask an academic question or request a study plan.</div>
+  <div class="task">
+   <h3>AI REVISION & TEST CREATOR</h3>
+   <input id="mentorStudySubject" placeholder="Subject">
+   <textarea id="mentorStudyChapters" placeholder="Exact chapters/topics from student’s syllabus"></textarea>
+   <button class="secondary wide" onclick="generateStudyTask('revision','mentor')">CREATE REVISION SHEET</button>
+   <button class="primary wide" onclick="generateStudyTask('test','mentor')">CREATE TEST + MARKING SCHEME</button>
+   <div id="mentorStudyTaskOutput" class="notice ai-response" aria-live="polite">Generated teaching material appears here.</div>
+  </div>
   <div class="task">
    <h3>EDUCATIONAL IMAGE CREATOR</h3>
    <p class="muted">Create a visual for a lesson or revision resource. Verify labels and scientific details before assigning it.</p>
@@ -851,6 +870,19 @@ async function askAcademicAI(message,mode,outputId){
   output.textContent=error.message||"Could not connect to Academic AI. Please try again.";
  }
 }
+async function generateStudyTask(task,mode){
+ const mentor=mode==="mentor",subject=document.getElementById(mentor?"mentorStudySubject":"studentStudySubject").value.trim(),chapters=document.getElementById(mentor?"mentorStudyChapters":"studentStudyChapters").value.trim(),out=document.getElementById(mentor?"mentorStudyTaskOutput":"studentStudyTaskOutput");
+ const token=mentor?(localStorage.getItem("mentor_access_token")||sessionStorage.getItem("mentor_access_token")||""):(localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"");
+ const grade=Number(mentor?(localStorage.getItem("mentor_student_class")||sessionStorage.getItem("mentor_student_class")||document.getElementById("plannerGrade").value):(localStorage.getItem("student_grade")||studentGradeValue));
+ if(!token){out.textContent="Please sign in again.";return;}if(!subject||!chapters){out.textContent="Enter the subject and exact chapter/topic names first.";return;}
+ out.textContent=task==="test"?"Creating test and answer key...":"Creating revision sheet...";
+ try{const r=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task,mode,grade,subject,message:(task==="test"?"Create a practice test and marking scheme. ":"Create a revision sheet. ")+"Subject: "+subject+". Exact chapters/topics: "+chapters+". Use CBSE/NCERT level appropriate to the class; do not invent chapter names."})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Generation failed.");out.innerHTML=formatAcademicReply(d.answer||"");}catch(e){out.textContent=e.message||"Generation failed.";}
+}
+function renderSyllabusSources(){
+ const grade=Number(document.getElementById("syllabusGradeSelect").value),box=document.getElementById("syllabusSources");
+ const links=grade<=8?[["NCERT Textbook Catalogue 2026–27","https://www.ncert.nic.in/division/pd/pdf/Ncert_Textbook_Catalogue_2026-27.pdf"],["NCERT class-wise e-Books and chapters","https://www.ncert.nic.in/state-uts-eBook.php?ln=en"],["CBSE Skill Education curriculum (VI–VIII)","https://cbseacademic.nic.in/skill-education-curriculum.html"]]:[["CBSE Curriculum 2026–27 — subject-wise syllabuses","https://cbseacademic.nic.in/curriculum_2027.html"],["CBSE Skill Education curriculum","https://cbseacademic.nic.in/skill-education-curriculum.html"],["NCERT Textbook Catalogue 2026–27","https://www.ncert.nic.in/division/pd/pdf/Ncert_Textbook_Catalogue_2026-27.pdf"]];
+ box.innerHTML="<strong>CLASS "+grade+" OFFICIAL SOURCES</strong><ul>"+links.map(x=>"<li><a target=\"_blank\" rel=\"noopener\" href=\""+x[1]+"\">"+x[0]+"</a></li>").join("")+"</ul><p class=\"muted\">Use the exact subject and session listed by your school. For XI–XII, follow the registered subject combination and subject code.</p>";
+}
 function aiNotice(){
  const question=document.getElementById("aiQuestion").value;
  askAcademicAI(question,"student","aiMessage");
@@ -1092,45 +1124,13 @@ async function restoreStudentSession() {
 
 let currentYearlyPlan = [];
 
-function generateYearlyPlan(){
- const grade = document.getElementById("plannerGrade").value;
- const type = document.getElementById("plannerType").value;
- const goals = document.getElementById("plannerGoals").value.trim();
- const output = document.getElementById("yearlyPlanOutput");
- const message = document.getElementById("plannerMessage");
-
- currentYearlyPlan = plannerMonths.map((month,index)=>({
-  month,
-  target: goals
-   ? `Class ${grade} · ${type}\n${goals}\nMonthly focus: ${month} academic targets and revision.`
-   : `Class ${grade} · ${type}\nComplete planned syllabus targets and revise previous topics.`
- }));
-
- output.innerHTML = "";
-
- currentYearlyPlan.forEach((item,index)=>{
-  const card = document.createElement("div");
-  card.className = "panel";
-  card.style.marginTop = "12px";
-
-  const heading = document.createElement("h3");
-  heading.textContent = item.month;
-
-  const editor = document.createElement("textarea");
-  editor.value = item.target;
-  editor.style.minHeight = "100px";
-  editor.setAttribute("aria-label",item.month+" targets");
-
-  editor.addEventListener("input",()=>{
-   currentYearlyPlan[index].target = editor.value;
-  });
-
-  card.appendChild(heading);
-  card.appendChild(editor);
-  output.appendChild(card);
- });
-
- message.textContent = "12 monthly targets generated. Review and edit them before approval.";
+async function generateYearlyPlan(){
+ const grade=Number(document.getElementById("plannerGrade").value),type=document.getElementById("plannerType").value,goals=document.getElementById("plannerGoals").value.trim(),out=document.getElementById("yearlyPlanOutput"),msg=document.getElementById("plannerMessage");
+ const token=localStorage.getItem("mentor_access_token")||sessionStorage.getItem("mentor_access_token")||"";
+ if(!token){msg.textContent="Please sign in again.";return;}
+ if(!goals){msg.textContent="Enter the student’s subjects and exact syllabus/chapter list first.";return;}
+ msg.textContent="AI is building the syllabus-based 12-month plan...";out.textContent="Generating...";
+ try{const r=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"yearly_plan",mode:"mentor",grade,subject:"CBSE academic planning",message:"Preparation type: "+type+". Student subjects, syllabus and goals: "+goals})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Plan generation failed.");out.innerHTML=formatAcademicReply(d.answer||"");currentYearlyPlan=[{month:"AI 12-month plan",target:d.answer||""}];msg.textContent="AI plan generated. Check chapter allocations against the official school syllabus before approving.";}catch(e){out.textContent="";msg.textContent=e.message||"Could not generate plan.";}
 }
 
 function publishYearlyPlan(){
