@@ -78,6 +78,22 @@ export default async function handler(req, res) {
     const mode = body.mode === "mentor" ? "mentor" : "student";
     const task = ["chat","yearly_plan","revision","test"].includes(body.task) ? body.task : "chat";
 
+    if (task === "revision" || task === "test") {
+      const studentId = String(body.student_id || "").trim();
+      const validStudentId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(studentId);
+      if (mode !== "mentor" || !validStudentId) {
+        return res.status(403).json({ error: "Revision sheets and tests can only be created by a mentor for a selected connected student." });
+      }
+      const linkCheck = await fetch(
+        process.env.SUPABASE_URL + "/rest/v1/mentor_links?mentor_user_id=eq." + encodeURIComponent(identity.id) +
+          "&student_id=eq." + encodeURIComponent(studentId) + "&select=id",
+        { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY } }
+      );
+      if (!linkCheck.ok) return res.status(500).json({ error: "Could not verify the mentor-student connection." });
+      const links = await linkCheck.json();
+      if (!links.length) return res.status(403).json({ error: "You are not connected to this student." });
+    }
+
     if (!message) {
       return res.status(400).json({ error: "Enter a study question first." });
     }
@@ -119,6 +135,7 @@ TEACHING RULES:
 - Support Classes 7–12 and applicable CBSE/NCERT subjects.
 - Explain concepts clearly, step by step, with definitions, examples, formulas where relevant, and a short knowledge check when useful.
 - Write like a helpful human tutor in a natural chat conversation: clear paragraphs, useful headings and bullet points when appropriate.
+- Never put the complete answer inside quotation marks. Do not add opening or closing quote marks around ordinary explanations, revision sheets, tests or study plans. Use quotation marks only when quoting a short source phrase that genuinely needs quoting.
 - Keep the tone friendly, relaxed, encouraging and lightly playful, while remaining respectful and suitable for school students. Do not use slurs, insults, sexual language, or personal pet names.
 - For ordinary academic questions, answer the question directly. NEVER output HTML, JavaScript, Python, JSON, website source code, or any other program code unless the student explicitly asks for a programming lesson or code.
 - Do not wrap normal explanations in code blocks. Use readable plain text and Markdown-style headings/lists only when helpful.
@@ -163,10 +180,15 @@ TEACHING RULES:
     if (!answer || typeof answer !== "string") {
       return res.status(502).json({ error: "The Academic AI returned an empty response. Please try again." });
     }
+    let cleanAnswer = answer.trim();
+    if ((cleanAnswer.startsWith('"') && cleanAnswer.endsWith('"')) ||
+        (cleanAnswer.startsWith("'") && cleanAnswer.endsWith("'"))) {
+      cleanAnswer = cleanAnswer.slice(1, -1).trim();
+    }
 
     return res.status(200).json({
       success: true,
-      answer: answer.trim(),
+      answer: cleanAnswer,
       model: MODEL,
       mode,
       grade
