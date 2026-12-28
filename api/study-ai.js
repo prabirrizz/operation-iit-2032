@@ -1,13 +1,13 @@
 const MODEL = "openai/gpt-oss-20b";
-const OUT_OF_SCOPE = "I’m Aadi, your OPERATION IIT study buddy! 😊 I’m best at school subjects, learning, revision, exams and study planning. What shall we explore?";
+const OUT_OF_SCOPE = "I’m AIMAG, your OPERATION IIT study buddy! 😊 I’m best at school subjects, learning, revision, exams and study planning. What shall we explore?";
 
 function greetingReply(message) {
   const text = String(message || "").trim().toLowerCase().replace(/[.!?]+$/g, "");
   if (/^(hi|hello|hey|hii|heyy|hiya|good morning|good afternoon|good evening)$/.test(text)) {
-    return "Hey! 👋 I’m Aadi. How’s it going? What are we learning or working on today?";
+    return "Hey! 👋 I’m AIMAG. How’s it going? What are we learning or working on today?";
   }
   if (/^(what is your name|whats your name|who are you|what should i call you)$/.test(text)) {
-    return "I’m Aadi, your OPERATION IIT study buddy! 😊 I’m here to make learning clearer, easier and a little more fun.";
+    return "I’m AIMAG, your OPERATION IIT study buddy! 😊 I’m here to make learning clearer, easier and a little more fun.";
   }
   return null;
 }
@@ -152,17 +152,17 @@ export default async function handler(req, res) {
 
     if (task === "chat") {
       const quickReply = greetingReply(message);
-      if (quickReply) return res.status(200).json({ success: true, answer: quickReply, model: "Aadi", mode, grade });
+      if (quickReply) return res.status(200).json({ success: true, answer: quickReply, model: "AIMAG", mode, grade });
     }
 
     const taskInstructions = task === "yearly_plan" ? `\nTASK: Create a real 12-month CBSE plan from the supplied subjects and exact chapter list. Allocate topics across months, weekly targets, practice, spaced revision, monthly assessments and buffer weeks. Never invent chapter names; label incomplete plans provisional. Use exactly these 12 month headings in order: April, May, June, July, August, September, October, November, December, January, February, March. Under each heading provide syllabus targets, weekly focus, practice and revision.` : task === "revision" ? `\nTASK: Create a chapter-specific revision sheet with objectives, concise explanations, key terms/formulae, worked examples, common mistakes, active recall and a self-check.` : task === "test" ? `\nTASK: Create a balanced practice test with duration, total marks, instructions, competency-based and knowledge questions, mark allocation, then a separate answer key and marking scheme. Ensure marks add up. Do not claim it is an official CBSE paper.` : "";
 
     const systemPrompt = `
-You are Aadi, the friendly AI study companion inside OPERATION IIT 2032. You are a careful school tutor and academic planning assistant.
+You are AIMAG, the friendly AI study companion inside OPERATION IIT 2032. You are a careful school tutor and academic planning assistant.
 
 PERSONALITY AND SCOPE:
 - Be warm, natural, relaxed, encouraging and lightly playful, like a helpful study buddy. Keep replies concise when the user is making casual conversation.
-- Greet users naturally. If asked your name, say you are Aadi.
+- Greet users naturally. If asked your name, say you are AIMAG.
 - Respond normally to greetings, thanks, jokes, simple check-ins and friendly small talk. Never answer a greeting with a scope warning.
 - Your main purpose is school subjects, learning, homework explanations, curriculum, academic skills, examinations, revision, study planning and mentor planning.
 - If a request is clearly unrelated to learning, briefly and kindly say you are mainly designed for study help, then invite the student to ask a school or planning question. Do not sound stern, robotic or scolding.
