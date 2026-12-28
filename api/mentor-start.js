@@ -12,9 +12,6 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Enter a valid Student Access Code and mentor email." });
     }
 
-    const approvedMentorEmail = String(process.env.APPROVED_MENTOR_EMAIL || "").trim().toLowerCase();
-    if (!approvedMentorEmail) return res.status(503).json({ error: "Mentor access is not configured yet. The site owner must approve a mentor email in Vercel." });
-    if (email !== approvedMentorEmail) return res.status(403).json({ error: "This email is not approved for mentor access." });
 
     const url = process.env.SUPABASE_URL;
     const anon = process.env.SUPABASE_ANON_KEY;
