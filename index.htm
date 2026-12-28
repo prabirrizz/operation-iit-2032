@@ -136,7 +136,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 .ai-fullscreen .ai-chat-sidebar{min-height:0;max-height:none;height:100%;border:0;border-right:1px solid var(--border);border-radius:0;padding:18px 13px;background:#10170f}
 .ai-sidebar-brand{font-size:12px;font-weight:900;letter-spacing:1.6px;color:var(--gold);padding:8px 9px 20px}.ai-sidebar-brand span{display:block;color:var(--muted);font-size:10px;margin-top:5px;letter-spacing:2px}.ai-chat-list-label{font-size:10px;letter-spacing:1.7px;color:var(--muted);padding:15px 9px 7px}
 .ai-fullscreen .ai-chat-list{gap:4px}.ai-fullscreen .ai-chat-list-item{font-size:13px;text-overflow:ellipsis}
-.ai-fullscreen .ai-chat-main{height:100%;min-height:0;position:relative;padding:0 24px 16px}
+.ai-fullscreen .ai-chat-main{width:100%;max-width:none;height:100%;min-height:0;position:relative;margin:0;padding:0 24px 16px}
 .ai-chat-topline{height:54px;flex:0 0 54px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);color:var(--text)}.ai-chat-topline span{font-size:12px;color:var(--muted);font-weight:400}
 .ai-fullscreen .ai-chat-thread{flex:1;min-height:0;max-height:none;width:min(900px,100%);align-self:center;border:0;border-radius:0;background:transparent;padding:24px 12px;margin:0}
 .ai-fullscreen .ai-chat-row{max-width:850px;align-self:center}.ai-fullscreen .ai-chat-bubble{font-size:15px;padding:15px 18px;border-radius:18px}
@@ -1571,7 +1571,7 @@ function startDictation(id){
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  const status=document.getElementById(id+"VoiceStatus");
  const box=document.getElementById(id);
- const toolbar=status?.closest(".input-tools");
+ const toolbar=status?.closest(".ai-composer-area")||status?.closest(".input-tools");
  if(!SpeechRecognition){if(status)status.textContent="Voice typing is not supported in this browser. Try Chrome.";return;}
  if(!box||!toolbar)return;
  if(window.activePlannerRecognition){try{window.activePlannerRecognition.abort();}catch(e){}}
