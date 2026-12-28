@@ -1441,6 +1441,7 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
    if(requestSequence!==workspaceSyncSequence)return;
    if(role==="mentor"&&studentId!==(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")))return;
    applyWorkspaceData(result.data||{},role);
+   renderAIChat(role);renderSavedAIImages(role);
    const local=workspaceLocalData(role),missing={};
    for(const [key,value] of Object.entries(local)){
     if(!Object.prototype.hasOwnProperty.call(result.data||{},key))missing[key]=value;
