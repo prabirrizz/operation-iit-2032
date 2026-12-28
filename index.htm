@@ -1072,13 +1072,15 @@ async function askAcademicAI(message,mode,outputId){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Academic AI could not answer.");
   entry.answer=data.answer||"No answer was returned.";
-  await saveAIChatHistory(mode,history);renderAIChat(mode);
+  renderAIChat(mode);
+  saveAIChatHistory(mode,history).catch(error=>console.warn("Background chat save failed:",error));
   if(isFirstMessage)generateCreativeChatTitle(mode,token,grade,entry,history);
   output.textContent="Answer added to your conversation.";
   if(!data.blocked)generateAnswerVisual(message,mode,output,data.answer||"",data.grade||grade,entry.id);
  }catch(error){
   entry.answer=error.message||"Could not connect to Academic AI. Please try again.";
-  await saveAIChatHistory(mode,history);renderAIChat(mode);
+  renderAIChat(mode);
+  saveAIChatHistory(mode,history).catch(saveError=>console.warn("Background chat save failed:",saveError));
   output.textContent=entry.answer;
  }
 }
@@ -1687,7 +1689,7 @@ function startDictation(id){
   stopButton.textContent="■ STOP";
   toolbar.appendChild(stopButton);
  }
- stopButton.onclick=()=>{try{recognition.stop();}catch(e){}};
+ stopButton.onclick=()=>{recognition.datasetManualStop="true";if(status)status.textContent="Stopping microphone…";try{recognition.abort();}catch(e){try{recognition.stop();}catch(ignore){}}};
  stopButton.classList.remove("hidden");
  live.classList.remove("paused");
  if(micButton)micButton.classList.add("hidden");
@@ -1712,7 +1714,7 @@ function startDictation(id){
   if(window.activePlannerRecognition===recognition)window.activePlannerRecognition=null;
   live.remove();stopButton.remove();
   if(micButton)micButton.classList.remove("hidden");
-  if(status&&(!status.textContent.includes("denied")&&!status.textContent.includes("issue")))status.textContent=box.value.trim()?"Voice text added to the prompt. You can edit it.":"No speech was detected. Try again.";
+  if(status&&(!status.textContent.includes("denied")&&!status.textContent.includes("issue")))status.textContent=recognition.datasetManualStop==="true"?"Microphone stopped. Your captured words are ready to edit.":(box.value.trim()?"Voice text added to the prompt. You can edit it.":"No speech was detected. Try again.");
  };
  try{recognition.start();}
  catch(error){
