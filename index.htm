@@ -943,7 +943,22 @@ function formatAcademicReply(value){
 }
 function aiChatKey(mode){return mode==="mentor"?mentorStudentStorageKey("oii_lib_ai_mentor"):"oii_lib_ai_student";}
 function aiChatHistory(mode){try{return JSON.parse(localStorage.getItem(aiChatKey(mode))||"[]");}catch{return [];}}
-function saveAIChatHistory(mode,history){localStorage.setItem(aiChatKey(mode),JSON.stringify(history.slice(-60)));scheduleWorkspaceSync();}
+async function saveAIChatHistory(mode,history){
+ const saved=history.slice(-60);
+ localStorage.setItem(aiChatKey(mode),JSON.stringify(saved));
+ const token=workspaceToken(mode);
+ if(!token)return false;
+ const studentId=mode==="mentor"?(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")):"";
+ try{
+  const response=await fetch("/api/student-workspace"+(studentId?"?student_id="+encodeURIComponent(studentId):""),{
+   method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+   body:JSON.stringify({student_id:studentId||undefined,data:{aiChats:saved}})
+  });
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"Could not sync AI chat history.");
+  return true;
+ }catch(error){console.warn("AI chat was saved on this device; cloud sync failed:",error);return false;}
+}
 function renderAIChat(mode){
  const host=document.getElementById(mode==="mentor"?"mentorAIChat":"studentAIChat");if(!host)return;
  host.replaceChildren();
@@ -991,7 +1006,7 @@ async function askAcademicAI(message,mode,outputId){
   if(!response.ok)throw new Error(data.error||"Academic AI could not answer.");
   const history=aiChatHistory(mode);
   const entry={id:Date.now(),question:message.trim(),answer:data.answer||"No answer was returned.",image:"",createdAt:new Date().toISOString()};
-  history.push(entry);saveAIChatHistory(mode,history);renderAIChat(mode);
+  history.push(entry);await saveAIChatHistory(mode,history);renderAIChat(mode);
   output.textContent="Answer added to your conversation.";
   if(!data.blocked)generateAnswerVisual(message,mode,output,data.answer||"",data.grade||grade,entry.id);
  }catch(error){
@@ -1694,7 +1709,7 @@ async function generateAnswerVisual(question,mode,output,answer="",verifiedGrade
   status.replaceWith(image);
   image.insertAdjacentElement("afterend",caption);
   const history=aiChatHistory(mode),saved=history.find(item=>item.id===entryId);
-  if(saved){saved.image=storedImage;saveAIChatHistory(mode,history);renderAIChat(mode);renderSavedAIImages(mode);}
+  if(saved){saved.image=storedImage;await saveAIChatHistory(mode,history);renderAIChat(mode);renderSavedAIImages(mode);}
  }catch(error){
   status.textContent="Image unavailable for this answer: "+(error.message||"Please try again later.");
  }
@@ -1738,7 +1753,7 @@ async function generateAcademicImage(mode){
   download.textContent="Save generated image";
   result.append(image,download);
   const history=aiChatHistory(mode);history.unshift({id:Date.now(),question:prompt,answer:"Study image generated from the Study Images tool.",image:storedImage,createdAt:new Date().toISOString()});
-  saveAIChatHistory(mode,history);renderSavedAIImages(mode);
+  await saveAIChatHistory(mode,history);renderSavedAIImages(mode);
   status.textContent="Image generated and saved automatically to AI Library. Please verify all labels, arrows and facts before using it for study.";
  }catch(error){
   status.textContent=error.message||"Could not generate the image. Please try again.";
