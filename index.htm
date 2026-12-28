@@ -396,7 +396,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 </div>
 <div class="photo-preview" id="mentorAIQuestionPhotoPreview"></div>
   <button class="primary wide" onclick="mentorNotice()">ASK AI MENTOR</button>
-  <p class="notice">AI service connection pending.</p>
+  <p id="mentorAIMessage" class="notice">Ask an academic question or request a study plan.</p>
  </div>
  <button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
  <div id="mentorStudentNotes" class="mentor-tab panel hidden">
@@ -652,11 +652,44 @@ function markAttendance(){
  document.getElementById("attendanceButton").disabled=true;
 }
 
+async function askAcademicAI(message,mode,outputId){
+ const output=document.getElementById(outputId);
+ const studentToken=localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"";
+ const mentorToken=localStorage.getItem("mentor_access_token")||sessionStorage.getItem("mentor_access_token")||"";
+ const token=mode==="mentor"?mentorToken:studentToken;
+ const grade=Number(mode==="mentor"
+  ? (localStorage.getItem("mentor_student_class")||sessionStorage.getItem("mentor_student_class")||document.getElementById("plannerGrade").value)
+  : (localStorage.getItem("student_grade")||studentGradeValue));
+ if(!token){output.textContent="Your sign-in session is missing. Please return to the homepage and sign in again.";return;}
+ if(!Number.isInteger(grade)||grade<7||grade>12){output.textContent="Please select a student class between 7 and 12.";return;}
+ if(!message.trim()){output.textContent="Enter an academic question first.";return;}
+ output.textContent="Academic AI is thinking...";
+ try{
+  const response=await fetch("/api/study-ai",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+   body:JSON.stringify({
+    message:message.trim(),
+    grade,
+    subject:mode==="mentor"?"Academic planning":"General",
+    stream:grade>=11?(localStorage.getItem("student_stream")||"Not selected"):"",
+    mode
+   })
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Academic AI could not answer.");
+  output.textContent=data.answer||"No answer was returned.";
+ }catch(error){
+  output.textContent=error.message||"Could not connect to Academic AI. Please try again.";
+ }
+}
 function aiNotice(){
- document.getElementById("aiMessage").textContent="The AI service has not been connected yet. Your question is ready, but no AI response can be generated until we configure the secure AI backend.";
+ const question=document.getElementById("aiQuestion").value;
+ askAcademicAI(question,"student","aiMessage");
 }
 function mentorNotice(){
- alert("This mentor feature is not connected yet.");
+ const question=document.getElementById("mentorAIQuestion").value;
+ askAcademicAI(question,"mentor","mentorAIMessage");
 }
 
 function mentorStore(key,value,remember){
