@@ -238,7 +238,13 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <span class="small" id="studentPlanRequestVoiceStatus">Voice input ready</span>
 </div>
 <div class="photo-preview" id="studentPlanRequestPhotoPreview"></div>
-   <p class="notice">AI-generated yearly plans will appear here after the AI backend is connected.</p>
+   <h3>GENERATE MY AI YEARLY PLAN</h3>
+   <p class="muted">Enter your exact subjects and chapter list so the AI can organise your April–March study year.</p>
+   <input id="studentPlanSubject" placeholder="Subjects (e.g. Mathematics, Science, English)">
+   <textarea id="studentPlanChapters" placeholder="Paste the exact chapter names for each subject. The AI will not invent missing chapters."></textarea>
+   <button class="primary wide" onclick="generateStudentYearlyPlan()">GENERATE MY 12-MONTH PLAN</button>
+   <p id="studentYearlyPlanStatus" class="notice" aria-live="polite">Your plan will appear below.</p>
+   <div id="studentYearlyPlanOutput" class="task ai-response" aria-live="polite"></div>
   </div>
  </div>
 
@@ -868,6 +874,39 @@ async function askAcademicAI(message,mode,outputId){
   output.innerHTML=formatAcademicReply(data.answer||"No answer was returned.");
  }catch(error){
   output.textContent=error.message||"Could not connect to Academic AI. Please try again.";
+ }
+}
+async function generateStudentYearlyPlan(){
+ const subject=document.getElementById("studentPlanSubject").value.trim();
+ const chapters=document.getElementById("studentPlanChapters").value.trim();
+ const status=document.getElementById("studentYearlyPlanStatus");
+ const output=document.getElementById("studentYearlyPlanOutput");
+ const token=localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"";
+ const grade=Number(localStorage.getItem("student_grade")||studentGradeValue);
+ if(!token){status.textContent="Please sign in again before generating your plan.";return;}
+ if(!subject||!chapters){status.textContent="Enter your subjects and exact chapter list first.";return;}
+ if(!Number.isInteger(grade)||grade<7||grade>12){status.textContent="Your class could not be identified. Please sign in again.";return;}
+ status.textContent="AI is organising your April–March study plan...";
+ output.textContent="Generating your 12-month plan...";
+ try{
+  const response=await fetch("/api/study-ai",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+   body:JSON.stringify({
+    task:"yearly_plan",
+    mode:"student",
+    grade,
+    subject,
+    message:"Create my 12-month April-to-March study plan. Subjects: "+subject+". Exact chapter list and goals: "+chapters+". Do not invent chapter names; mark any missing information as provisional. Include monthly targets, weekly focus, practice, spaced revision, monthly checks and buffer time."
+   })
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"The AI planner could not complete the request.");
+  output.innerHTML=formatAcademicReply(data.answer||"No plan was returned.");
+  status.textContent="Your AI plan is ready. Check every chapter against your school's official syllabus.";
+ }catch(error){
+  output.textContent="";
+  status.textContent=error.message||"Could not generate your yearly plan. Please try again.";
  }
 }
 async function generateStudyTask(task,mode){
