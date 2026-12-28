@@ -251,6 +251,14 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
    <p class="muted">Your personal notes. You can create, edit and delete these; your mentor can only view them.</p>
    <input id="noteTitle" placeholder="Note title">
    <textarea id="noteBody" placeholder="Write your notes here..."></textarea>
+
+<div class="input-tools">
+ <input id="noteBodyPhotoInput" type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'noteBody')">
+ <button type="button" class="secondary tool-button" onclick="document.getElementById('noteBodyPhotoInput').click()">📷 TAKE / ADD PHOTO</button>
+ <button type="button" class="secondary tool-button" onclick="startDictation('noteBody')">🎙 SPEAK</button>
+ <span class="small" id="noteBodyVoiceStatus">Camera and microphone ready</span>
+</div>
+<div class="photo-preview" id="noteBodyPhotoPreview"></div>
    <button class="primary" onclick="saveStudentNote()">SAVE NOTE</button>
    <div id="studentNotesList"></div>
   </div>
@@ -262,6 +270,14 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <div class="panel"><h2>AI LIBRARY</h2><p class="muted">AI-created study resources. Your customisation is kept separate from your mentor's version.</p>
    <div id="aiLibraryBase"></div>
    <label>MY CUSTOMISATION</label><textarea id="studentAICustom" placeholder="Add your own examples, explanations or revision notes..."></textarea>
+
+<div class="input-tools">
+ <input id="studentAICustomPhotoInput" type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'studentAICustom')">
+ <button type="button" class="secondary tool-button" onclick="document.getElementById('studentAICustomPhotoInput').click()">📷 TAKE / ADD PHOTO</button>
+ <button type="button" class="secondary tool-button" onclick="startDictation('studentAICustom')">🎙 SPEAK</button>
+ <span class="small" id="studentAICustomVoiceStatus">Camera and microphone ready</span>
+</div>
+<div class="photo-preview" id="studentAICustomPhotoPreview"></div>
    <button class="primary" onclick="saveAICustom('student')">SAVE MY VERSION</button>
    <p id="studentAIApproval" class="notice"></p>
   </div>
@@ -392,13 +408,37 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <h2>MENTOR LIBRARY MANAGER</h2><p class="muted">Add, edit or remove learning resources. Students can view these but cannot change them.</p>
   <input id="mentorResourceTitle" placeholder="Resource title">
   <textarea id="mentorResourceDescription" placeholder="Description, topic or resource link"></textarea>
+
+<div class="input-tools">
+ <input id="mentorResourceDescriptionPhotoInput" type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'mentorResourceDescription')">
+ <button type="button" class="secondary tool-button" onclick="document.getElementById('mentorResourceDescriptionPhotoInput').click()">📷 TAKE / ADD PHOTO</button>
+ <button type="button" class="secondary tool-button" onclick="startDictation('mentorResourceDescription')">🎙 SPEAK</button>
+ <span class="small" id="mentorResourceDescriptionVoiceStatus">Camera and microphone ready</span>
+</div>
+<div class="photo-preview" id="mentorResourceDescriptionPhotoPreview"></div>
   <button class="primary" onclick="saveMentorResource()">ADD RESOURCE</button><div id="mentorResourceList"></div>
  </div>
  <div id="mentorAILibrary" class="mentor-tab panel hidden">
   <h2>AI LIBRARY · MENTOR REVIEW</h2><p class="muted">Create the shared AI resource, add a separate mentor customisation and review the student's version.</p>
   <label>AI RESOURCE / BASE CONTENT</label><textarea id="aiLibraryContent" placeholder="Paste or write the AI-generated study resource here..."></textarea>
+
+<div class="input-tools">
+ <input id="aiLibraryContentPhotoInput" type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'aiLibraryContent')">
+ <button type="button" class="secondary tool-button" onclick="document.getElementById('aiLibraryContentPhotoInput').click()">📷 TAKE / ADD PHOTO</button>
+ <button type="button" class="secondary tool-button" onclick="startDictation('aiLibraryContent')">🎙 SPEAK</button>
+ <span class="small" id="aiLibraryContentVoiceStatus">Camera and microphone ready</span>
+</div>
+<div class="photo-preview" id="aiLibraryContentPhotoPreview"></div>
   <button class="secondary" onclick="saveAIBase()">SAVE BASE RESOURCE</button>
   <label>MENTOR CUSTOMISATION</label><textarea id="mentorAICustom" placeholder="Add mentor explanations, examples or corrections..."></textarea>
+
+<div class="input-tools">
+ <input id="mentorAICustomPhotoInput" type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'mentorAICustom')">
+ <button type="button" class="secondary tool-button" onclick="document.getElementById('mentorAICustomPhotoInput').click()">📷 TAKE / ADD PHOTO</button>
+ <button type="button" class="secondary tool-button" onclick="startDictation('mentorAICustom')">🎙 SPEAK</button>
+ <span class="small" id="mentorAICustomVoiceStatus">Camera and microphone ready</span>
+</div>
+<div class="photo-preview" id="mentorAICustomPhotoPreview"></div>
   <button class="primary" onclick="saveAICustom('mentor')">SAVE MENTOR VERSION</button>
   <h3>STUDENT CUSTOMISATION · REVIEW</h3><div id="mentorStudentAIVersion" class="task muted">No student version submitted yet.</div>
   <button class="primary" onclick="approveStudentAIVersion()">APPROVE STUDENT VERSION</button><p id="mentorAIReviewMessage" class="notice"></p>
