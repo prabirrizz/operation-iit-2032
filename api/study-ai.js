@@ -33,7 +33,7 @@ function cleanHistory(history) {
       (item.role === "user" || item.role === "assistant") &&
       typeof item.content === "string"
     )
-    .slice(-8)
+    .slice(-16)
     .map((item) => ({
       role: item.role,
       content: item.content.slice(0, 3000)
