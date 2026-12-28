@@ -1071,6 +1071,7 @@ function setMentorAccessMode(login){
  document.getElementById("mentorLoginMode").value=login?"true":"false";
  document.getElementById("mentorStartButton").textContent=login?"SIGN IN & SEND OTP":"VERIFY STUDENT & SEND OTP";
  document.getElementById("mentorModeSwitch").textContent=login?"NEW MENTOR? CREATE AN ACCOUNT":"ALREADY HAVE A MENTOR ACCOUNT? SIGN IN";
+ document.getElementById("mentorModeSwitch").onclick=()=>setMentorAccessMode(!login);
  document.getElementById("mentorMessage").textContent=login?"Enter your existing mentor email and the student's access code to sign in.":"A one-time email verification code will be sent after the student code is checked.";
 }
 async function startMentorVerification(){
