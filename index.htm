@@ -103,6 +103,18 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 .study-image-result img{display:block;max-width:100%;max-height:560px;object-fit:contain;border:1px solid var(--border);border-radius:12px;margin:12px auto}.study-image-result a{color:var(--gold)}
 
 .diagram-output{width:100%;overflow-x:auto;background:#f7f8f3;border-radius:12px;padding:10px;margin:12px 0;min-height:100px}.diagram-output svg{display:block;width:100%;min-width:560px;height:auto;max-height:520px}.diagram-lab label{color:var(--gold)}.diagram-lab textarea{min-height:76px}
+
+.ai-chat-thread{display:flex;flex-direction:column;gap:16px;min-height:180px;max-height:640px;overflow-y:auto;padding:16px;margin:14px 0;background:var(--bg);border:1px solid var(--border);border-radius:14px}
+.ai-chat-row{display:flex;width:100%;gap:10px;align-items:flex-start}
+.ai-chat-row.user{justify-content:flex-end}
+.ai-chat-row.assistant{justify-content:flex-start}
+.ai-chat-bubble{max-width:min(82%,760px);padding:13px 16px;border-radius:15px;line-height:1.7;overflow-wrap:anywhere}
+.ai-chat-row.user .ai-chat-bubble{background:var(--panel2);border:1px solid var(--border);border-bottom-right-radius:4px}
+.ai-chat-row.assistant .ai-chat-bubble{background:var(--panel);border:1px solid var(--border);border-bottom-left-radius:4px}
+.ai-chat-composer{min-height:76px}
+.ai-chat-bubble img,.ai-library-entry img{display:block;width:100%;max-width:680px;max-height:440px;object-fit:contain;border-radius:10px;margin:12px 0 5px}
+.ai-library-entry{padding:16px;margin:12px 0;border:1px solid var(--border);border-radius:12px;background:var(--panel2)}
+@media(max-width:600px){.ai-chat-bubble{max-width:94%}.ai-chat-thread{padding:10px}}
 </style>
 </head>
 <body>
@@ -268,7 +280,8 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
     <strong>What the assistant will do</strong>
     <p class="muted">Study guidance · Chapter breakdown · Revision suggestions · Progress-based recommendations</p>
    </div>
-   <textarea id="aiQuestion" placeholder="Ask for study guidance or describe a topic you need help planning..."></textarea>
+   <div id="studentAIChat" class="ai-chat-thread" aria-live="polite"></div>
+   <textarea id="aiQuestion" class="ai-chat-composer" placeholder="Message your study AI..."></textarea>
    
 <div class="input-tools">
  <label class="tool-button">📷 ADD PHOTO
@@ -278,7 +291,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <span class="small" id="aiQuestionVoiceStatus">Voice input ready</span>
 </div>
 <div class="photo-preview" id="aiQuestionPhotoPreview"></div>
-   <button class="primary wide" onclick="aiNotice()">ASK STUDY ASSISTANT</button>
+   <button class="primary wide" onclick="aiNotice()">SEND MESSAGE</button>
    <div id="aiMessage" class="notice ai-response" aria-live="polite">Ask an academic question to get started.</div>
    <div class="task">
     <h3>VISUAL EXPLANATION</h3>
@@ -292,7 +305,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <div id="studentGenerator" class="student-tab hidden section">
   <div class="panel">
    <div class="eyebrow">EDUCATIONAL VISUAL CREATION</div>
-   <h2>AI GENERATOR</h2>
+   <h2>STUDY IMAGES</h2>
    <p class="muted">Create labelled educational illustrations for a school topic. Review every label and fact against your textbook.</p>
    <textarea id="studentImagePrompt" placeholder="Example: A clear educational illustration of the water cycle, showing evaporation, condensation and precipitation."></textarea>
    <button class="primary wide" onclick="generateAcademicImage('student')">GENERATE STUDY IMAGE</button>
@@ -374,7 +387,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  </div>
  <div id="aiLibrary" class="student-tab hidden section">
   <div class="panel"><h2>AI LIBRARY</h2><p class="muted">AI-created study resources. Your customisation is kept separate from your mentor's version.</p>
-   <div id="aiLibraryBase"></div>
+   <div id="aiLibraryBase"></div><div id="aiLibrarySaved" class="ai-library-saved"></div>
    <label>MY CUSTOMISATION</label><textarea id="studentAICustom" placeholder="Add your own examples, explanations or revision notes..."></textarea>
 
 <div class="input-tools">
@@ -513,7 +526,8 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <div id="mentorAI" class="mentor-tab panel hidden">
   <h2>AI MENTOR ASSISTANT</h2>
   <p class="muted">Plan assignments, review progress and prepare study schedules.</p>
-  <textarea id="mentorAIQuestion" placeholder="What would you like help planning?"></textarea>
+  <div id="mentorAIChat" class="ai-chat-thread" aria-live="polite"></div>
+  <textarea id="mentorAIQuestion" class="ai-chat-composer" placeholder="Message your mentor AI..."></textarea>
   
 <div class="input-tools">
  <label class="tool-button">📷 ADD PHOTO
@@ -523,7 +537,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <span class="small" id="mentorAIQuestionVoiceStatus">Voice input ready</span>
 </div>
 <div class="photo-preview" id="mentorAIQuestionPhotoPreview"></div>
-  <button class="primary wide" onclick="mentorNotice()">ASK AI MENTOR</button>
+  <button class="primary wide" onclick="mentorNotice()">SEND MESSAGE</button>
   <div id="mentorAIMessage" class="notice ai-response" aria-live="polite">Ask an academic question or request a study plan.</div>
   <div class="task">
    <h3>AI REVISION & TEST CREATOR</h3>
@@ -541,7 +555,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
    </div>
   </div>
   <div class="task">
-   <h3>EDUCATIONAL IMAGE CREATOR</h3>
+   <h3>STUDY IMAGES</h3>
    <p class="muted">Create a visual for a lesson or revision resource. Verify labels and scientific details before assigning it.</p>
    <textarea id="mentorImagePrompt" placeholder="Describe the educational illustration you need..."></textarea>
    <button class="secondary wide" onclick="generateAcademicImage('mentor')">GENERATE TEACHING IMAGE</button>
