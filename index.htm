@@ -626,7 +626,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <p class="small">Study packs are original AI explanations, not scanned or copied textbook pages. Verify chapter coverage against the student's prescribed book.</p>
  </div>
  <div id="mentorAILibrary" class="mentor-tab panel hidden">
-  <h2>AI LIBRARY · MENTOR REVIEW</h2><p class="muted">Create the shared AI resource, add a separate mentor customisation and review the student's version.</p>
+  <h2>AI LIBRARY · MENTOR REVIEW</h2><div id="mentorAISavedImages" class="ai-library-saved"></div><p class="muted">Create the shared AI resource, add a separate mentor customisation and review the student's version.</p>
   <label>AI RESOURCE / BASE CONTENT</label><textarea id="aiLibraryContent" placeholder="Paste or write the AI-generated study resource here..."></textarea>
 
 <div class="input-tools">
@@ -958,7 +958,7 @@ function renderAIChat(mode){
  host.scrollTop=host.scrollHeight;
 }
 function renderSavedAIImages(mode){
- const host=document.getElementById("aiLibrarySaved");if(!host)return;
+ const host=document.getElementById(mode==="mentor"?"mentorAISavedImages":"aiLibrarySaved");if(!host)return;
  const items=aiChatHistory(mode).filter(item=>item.image);
  host.innerHTML=items.length?'<h3>YOUR SAVED STUDY IMAGES</h3>'+items.slice().reverse().map(item=>'<div class="ai-library-entry"><strong>'+escapeHTML(item.question||"Study image")+'</strong><img src="'+item.image+'" alt="Saved study image"><p class="small">Saved automatically from your AI conversation.</p></div>').join(""):'<p class="muted">Your generated study images will appear here automatically.</p>';
 }
@@ -1555,7 +1555,7 @@ function saveAIBase(){const v=document.getElementById("aiLibraryContent").value.
 function saveAICustom(role){const id=role==="student"?"studentAICustom":"mentorAICustom";const v=document.getElementById(id).value.trim();libWrite(role==="student"?LIB_KEYS.studentAI:LIB_KEYS.mentorAI,v);if(role==="student")libWrite(LIB_KEYS.approval,false);renderLibraryViews();alert("Your separate customisation has been saved.");}
 function approveStudentAIVersion(){if(!libRead(LIB_KEYS.studentAI,"")){document.getElementById("mentorAIReviewMessage").textContent="There is no student version to approve.";return;}libWrite(LIB_KEYS.approval,true);renderLibraryViews();document.getElementById("mentorAIReviewMessage").textContent="Student version marked as approved on this device.";}
 
-document.addEventListener('DOMContentLoaded',()=>{renderLibraryViews();updateTextbookLibrary("student");updateTextbookLibrary("mentor");});
+document.addEventListener('DOMContentLoaded',()=>{renderLibraryViews();renderAIChat('student');renderAIChat('mentor');renderSavedAIImages('student');renderSavedAIImages('mentor');updateTextbookLibrary("student");updateTextbookLibrary("mentor");});
 
 const plannerPhotos={};
 const plannerPhotoUrls={};
@@ -1718,7 +1718,9 @@ async function generateAcademicImage(mode){
   download.download="operation-iit-study-image.png";
   download.textContent="Save generated image";
   result.append(image,download);
-  status.textContent="Image generated. Please verify all labels, arrows and facts before using it for study.";
+  const history=aiChatHistory(mode);history.unshift({id:Date.now(),question:prompt,answer:"Study image generated from the Study Images tool.",image:data.image,createdAt:new Date().toISOString()});
+  saveAIChatHistory(mode,history);renderSavedAIImages(mode);
+  status.textContent="Image generated and saved automatically to AI Library. Please verify all labels, arrows and facts before using it for study.";
  }catch(error){
   status.textContent=error.message||"Could not generate the image. Please try again.";
  }
