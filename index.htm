@@ -102,7 +102,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <div class="logo"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmBanGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6T/2wBDARweHigjKE4rK06kbl1upKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKSkpKT/wAARCABIAEgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAQBAgMF/8QAOBAAAgEDAgMFBgMHBQAAAAAAAQIDAAQREiETMUEFIlFhcRQjgZGhsTIzNAZCUnPB0eEmYmNywv/EABcBAAMBAAAAAAAAAAAAAAAAAAABAgP/xAAdEQEBAAICAwEAAAAAAAAAAAABAAIRIUESMWFR/9oADAMBAAIRAxEAPwBH33as/VIEPy/uaLy6jtl9ntsZGxYdP81N7fpDH7NZ4VRsWH2H965qKXYKqlmPIAZNYY475fVa6oAzuavitfZ9H58ixf7fxN8hy+NTxI0/KiBP8UvePy5fetN/lGqEt5ZE1pGSOnn6ePwrKno7WW4hM8rsXbAiyd/XyFYGcucXEYkPLUe64+PX45pGW5pKkYNTnA2rcwxyfkzAH+CXun58j9KxlikibTIjIfMc6rYy1Ck9aKrnbaiiKYo2llWNBlmOBTNrFJHqlPdDRyBT1OBU9noystwveKvo0+oraUsLp42cMUgYYXku3IVGWXOqw7k4TCA/FDcu7p8atbwS3BIjUHHiQKpBBJcSiKJdTncDOKfkW9sLZdcARAcZL5yT6GqflBXilkgh4cyyLLFsi7d4HkBtvSktncxoZZY8dTkjPyroqnaAQSPaKWQEo2sbZG9ZwDtKeNZo7cMjbg6sZ+tZgnJW83MzFwDkNxc7eGK1WJ5rSNE3IdyBnyHKtJOyr1Qzm30qMn8QOBWcb6IIG1lMTHvDpsKt+Uku8bRhCw2ddQoroX8byIdWBwULZXk2T0op4PkRkaaOz49UKcJypYlZMdMbg+W2axQoby4MYwnDfT6Yq1qYnt9LgowOnWBsyk7g+dWcar+RlGElR1TzwMf0rPtr6JW0/VwfzF+9dX9pzme3/wCrfeuZYsy3cZSJZWz3VY7Z8af7Ta5u41LxQEh9IaN8kE9KtQaA4mS3+mAP+P8A9VzuyppG7RtUZ2Kq2AM7Ab05NNcR2hhNvbNEuEKq5OM/5pa3gnsJeOI4ZmQhca86SaRkTRte3pZI+0QUdl90BsfHNc9/0Mf8xvsKd7V48w40scCmM6WMbZPkDSmhpLWCNBlnkbA+AFMR1GuZ0ojWofUfZyuplzyI/d9M9KKrLJDhpQC5KBhGBkasYyfSioxGpSWsbiSCbQqh1k2KE4zTckb5iVY2jaEM6BuuCDjPpmuaVJNN2tyW93Pcsijllc/Wnnj2SxemzMMXtcZLabeQ6g2cYHh8OVMzSxxmMRSwLAsisUTJY78zVGETe6jzNFjLFBup8R5+I61g8fBUExpJGeUgzv8AXY+VL37j1NXDwCO6xcRtx5FIC7kDPWobgR2bQC4iYF1wUGCRnctS0MsCiXiQhiwwvl9fSqxkNpRYFdz0wcn60eMeU1d8PhcG1kiKFh3VJLufM1aJOHJE65cQsIgF/eJyWNZJEYQzKMycmZRkRDrjxP2rSSaGGMm2usN0VUyPry5UvhP61L6WSKAW4j4YfvNkjLb+XIUUi7NIxZ2LMeZNFa4mihdttiqDD5xRRRK0juLiFNEblV8MCqRzSxuzBs6vxBtw3qKKKNE9tpm2fvHXCeqqNQPp4fGoac6SkC8JDscHLN6n+gooo1G6IrmeFdEcpVfDwrMgsSTuSck0UUaCW6QnjRRRRF//2Q==" alt="IIT 2032 crest"> IIT <span style="color:white">2032</span></div>
  <div class="header-right">
   <span class="tag">LEARNING DASHBOARD</span>
-  <div id="profileButton" class="profile-btn hidden"><img id="profileAvatar" alt="Account profile"></div>
+  <button type="button" id="profileButton" class="profile-btn hidden" onclick="openProfile()" aria-label="Open profile and settings"><img id="profileAvatar" alt="Account profile"></button>
  </div>
 </header>
 
@@ -117,7 +117,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <h2>SELECT ACCESS MODE</h2>
   <div class="grid">
   <button class="primary wide" onclick="studentAccessClick()">STUDENT MODE →</button>
-   <button class="secondary wide" onclick="mentorAccessClick()">MENTOR MODE →</button>
+   <button type="button" class="secondary wide" onclick="show('mentor')">MENTOR MODE →</button>
   </div>
  </div>
 </section>
