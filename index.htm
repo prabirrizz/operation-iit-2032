@@ -50,6 +50,7 @@ button{padding:13px 17px;border-radius:9px;font-weight:700}
 input,select,textarea{width:100%;padding:13px;margin:7px 0 13px;
  border:1px solid var(--border);border-radius:8px;background:#0d140c;color:white}
 textarea{min-height:100px;resize:vertical}
+.input-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:-3px 0 13px}.tool-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 14px;border:1px solid var(--border);border-radius:9px;background:#293625;color:var(--text);font-size:12px;font-weight:700;cursor:pointer}.tool-button:hover{border-color:var(--gold)}.photo-input{display:none}.photo-preview img{display:block;max-width:min(100%,360px);max-height:240px;object-fit:contain;border:1px solid var(--border);border-radius:10px;margin:8px 0}.photo-preview button{margin-bottom:12px}
 label{display:block;color:#cbd1c2;font-size:14px;margin:10px 0}
 input[type=checkbox]{width:auto;margin-right:9px;accent-color:#849b53}
 .notice{color:var(--gold);font-size:13px;line-height:1.5}
@@ -195,6 +196,16 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
    <h2>MY YEARLY PLANNER</h2>
    <p class="muted">A simple month-by-month view. Your mentor can later approve and customise these targets.</p>
    <div id="yearPlan"></div>
+   <h3>PLANNER REQUEST</h3><p class="muted">Describe what you want help planning, or attach a photo of your timetable, homework or study material.</p><textarea id="studentPlanRequest" placeholder="Tell your study planner what you need..."></textarea>
+   
+<div class="input-tools">
+ <label class="tool-button">📷 ADD PHOTO
+  <input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'studentPlanRequest')" aria-label="Take or choose a photo">
+ </label>
+ <button type="button" class="secondary tool-button" onclick="startDictation('studentPlanRequest')">🎙 USE MICROPHONE</button>
+ <span class="small" id="studentPlanRequestVoiceStatus">Voice input ready</span>
+</div>
+<div class="photo-preview" id="studentPlanRequestPhotoPreview"></div>
    <p class="notice">AI-generated yearly plans will appear here after the AI backend is connected.</p>
   </div>
  </div>
@@ -209,6 +220,15 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
     <p class="muted">Study guidance · Chapter breakdown · Revision suggestions · Progress-based recommendations</p>
    </div>
    <textarea id="aiQuestion" placeholder="Ask for study guidance or describe a topic you need help planning..."></textarea>
+   
+<div class="input-tools">
+ <label class="tool-button">📷 ADD PHOTO
+  <input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'aiQuestion')" aria-label="Take or choose a photo">
+ </label>
+ <button type="button" class="secondary tool-button" onclick="startDictation('aiQuestion')">🎙 USE MICROPHONE</button>
+ <span class="small" id="aiQuestionVoiceStatus">Voice input ready</span>
+</div>
+<div class="photo-preview" id="aiQuestionPhotoPreview"></div>
    <button class="primary wide" onclick="aiNotice()">ASK STUDY ASSISTANT</button>
    <p id="aiMessage" class="notice">AI connection is not configured yet. This panel is ready for the AI backend.</p>
   </div>
@@ -330,6 +350,15 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 
  <label>YEARLY GOALS</label>
  <textarea id="plannerGoals" placeholder="Enter subjects, targets and important goals..."></textarea>
+ 
+<div class="input-tools">
+ <label class="tool-button">📷 ADD PHOTO
+  <input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'plannerGoals')" aria-label="Take or choose a photo">
+ </label>
+ <button type="button" class="secondary tool-button" onclick="startDictation('plannerGoals')">🎙 USE MICROPHONE</button>
+ <span class="small" id="plannerGoalsVoiceStatus">Voice input ready</span>
+</div>
+<div class="photo-preview" id="plannerGoalsPhotoPreview"></div>
 
  <button class="primary wide" onclick="generateYearlyPlan()">GENERATE YEARLY PLAN</button>
 
@@ -343,6 +372,15 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <h2>AI MENTOR ASSISTANT</h2>
   <p class="muted">Plan assignments, review progress and prepare study schedules.</p>
   <textarea id="mentorAIQuestion" placeholder="What would you like help planning?"></textarea>
+  
+<div class="input-tools">
+ <label class="tool-button">📷 ADD PHOTO
+  <input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'mentorAIQuestion')" aria-label="Take or choose a photo">
+ </label>
+ <button type="button" class="secondary tool-button" onclick="startDictation('mentorAIQuestion')">🎙 USE MICROPHONE</button>
+ <span class="small" id="mentorAIQuestionVoiceStatus">Voice input ready</span>
+</div>
+<div class="photo-preview" id="mentorAIQuestionPhotoPreview"></div>
   <button class="primary wide" onclick="mentorNotice()">ASK AI MENTOR</button>
   <p class="notice">AI service connection pending.</p>
  </div>
@@ -840,6 +878,44 @@ function saveAICustom(role){const id=role==="student"?"studentAICustom":"mentorA
 function approveStudentAIVersion(){if(!libRead(LIB_KEYS.studentAI,"")){document.getElementById("mentorAIReviewMessage").textContent="There is no student version to approve.";return;}libWrite(LIB_KEYS.approval,true);renderLibraryViews();document.getElementById("mentorAIReviewMessage").textContent="Student version marked as approved on this device.";}
 
 document.addEventListener('DOMContentLoaded',renderLibraryViews);
+
+const plannerPhotos={};
+const plannerPhotoUrls={};
+function handlePlannerPhoto(event,id){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){alert("Please choose an image file.");event.target.value="";return;}
+ if(file.size>10*1024*1024){alert("Please choose an image smaller than 10 MB.");event.target.value="";return;}
+ plannerPhotos[id]=file;
+ if(plannerPhotoUrls[id])URL.revokeObjectURL(plannerPhotoUrls[id]);
+ plannerPhotoUrls[id]=URL.createObjectURL(file);
+ const root=document.getElementById(id+"PhotoPreview");
+ root.innerHTML="";
+ const img=document.createElement("img");img.src=plannerPhotoUrls[id];img.alt="Selected study photo preview";
+ const info=document.createElement("span");info.className="small";info.textContent=file.name+" · "+Math.round(file.size/1024)+" KB";
+ const remove=document.createElement("button");remove.type="button";remove.className="ghost";remove.textContent="REMOVE PHOTO";
+ remove.onclick=()=>{delete plannerPhotos[id];URL.revokeObjectURL(plannerPhotoUrls[id]);delete plannerPhotoUrls[id];root.innerHTML="";event.target.value="";};
+ root.append(img,info,remove);
+}
+function startDictation(id){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const status=document.getElementById(id+"VoiceStatus");
+ if(!SpeechRecognition){status.textContent="Voice typing isn't supported in this browser. Try Chrome.";return;}
+ if(window.activePlannerRecognition){try{window.activePlannerRecognition.stop();}catch(e){}}
+ const recognition=new SpeechRecognition();window.activePlannerRecognition=recognition;
+ recognition.lang="en-IN";recognition.interimResults=false;recognition.continuous=false;
+ status.textContent="Listening… speak now";
+ recognition.onresult=(event)=>{
+  const spoken=event.results[0][0].transcript;
+  const box=document.getElementById(id);
+  box.value+=(box.value.trim()?" ":"")+spoken;
+  box.dispatchEvent(new Event("input",{bubbles:true}));
+  status.textContent="Voice added";
+ };
+ recognition.onerror=(event)=>{status.textContent=event.error==="not-allowed"?"Microphone permission denied. Allow it in browser settings.":"Voice input error: "+event.error;};
+ recognition.onend=()=>{if(status.textContent==="Listening… speak now")status.textContent="Voice input ready";};
+ try{recognition.start();}catch(e){status.textContent="Could not start microphone. Try again.";}
+}
+
 </script>
 </body>
 </html>
