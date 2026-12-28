@@ -86,6 +86,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 .ai-response p:last-child{margin-bottom:0}
 .ai-response h3,.ai-response h4{margin:12px 0 7px}
 .ai-response strong{font-weight:700}
+.study-image-result img{display:block;max-width:100%;max-height:560px;object-fit:contain;border:1px solid var(--border);border-radius:12px;margin:12px auto}.study-image-result a{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -236,6 +237,14 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 <div class="photo-preview" id="aiQuestionPhotoPreview"></div>
    <button class="primary wide" onclick="aiNotice()">ASK STUDY ASSISTANT</button>
    <div id="aiMessage" class="notice ai-response" aria-live="polite">Ask an academic question to get started.</div>
+   <div class="task">
+    <h3>EDUCATIONAL IMAGE CREATOR</h3>
+    <p class="muted">Create a visual illustration for a school topic. Check scientific labels and facts against your textbook.</p>
+    <textarea id="studentImagePrompt" placeholder="Example: A clear educational illustration of the water cycle, showing evaporation, condensation and precipitation."></textarea>
+    <button class="secondary wide" onclick="generateAcademicImage('student')">GENERATE STUDY IMAGE</button>
+    <p id="studentImageStatus" class="notice" aria-live="polite">Image generation is being prepared.</p>
+    <div id="studentImageResult" class="study-image-result"></div>
+   </div>
   </div>
  </div>
 
@@ -402,6 +411,14 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 <div class="photo-preview" id="mentorAIQuestionPhotoPreview"></div>
   <button class="primary wide" onclick="mentorNotice()">ASK AI MENTOR</button>
   <div id="mentorAIMessage" class="notice ai-response" aria-live="polite">Ask an academic question or request a study plan.</div>
+  <div class="task">
+   <h3>EDUCATIONAL IMAGE CREATOR</h3>
+   <p class="muted">Create a visual for a lesson or revision resource. Verify labels and scientific details before assigning it.</p>
+   <textarea id="mentorImagePrompt" placeholder="Describe the educational illustration you need..."></textarea>
+   <button class="secondary wide" onclick="generateAcademicImage('mentor')">GENERATE TEACHING IMAGE</button>
+   <p id="mentorImageStatus" class="notice" aria-live="polite">Image generation is being prepared.</p>
+   <div id="mentorImageResult" class="study-image-result"></div>
+  </div>
  </div>
  <button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
  <div id="mentorStudentNotes" class="mentor-tab panel hidden">
@@ -1048,6 +1065,49 @@ function startDictation(id){
   live.remove();stopButton.remove();
   if(micButton)micButton.classList.remove("hidden");
   if(status)status.textContent="Could not start microphone. Check browser permission and try again.";
+ }
+}
+
+
+async function generateAcademicImage(mode){
+ const student=mode==="student";
+ const promptBox=document.getElementById(student?"studentImagePrompt":"mentorImagePrompt");
+ const status=document.getElementById(student?"studentImageStatus":"mentorImageStatus");
+ const result=document.getElementById(student?"studentImageResult":"mentorImageResult");
+ const token=student
+  ? (localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"")
+  : (localStorage.getItem("mentor_access_token")||sessionStorage.getItem("mentor_access_token")||"");
+ const grade=Number(student
+  ? (localStorage.getItem("student_grade")||studentGradeValue)
+  : (localStorage.getItem("mentor_student_class")||sessionStorage.getItem("mentor_student_class")||document.getElementById("plannerGrade").value));
+ const prompt=promptBox.value.trim();
+ if(!token){status.textContent="Please sign in again before generating an image.";return;}
+ if(!Number.isInteger(grade)||grade<7||grade>12){status.textContent="Select a valid class from 7 to 12.";return;}
+ if(prompt.length<8){status.textContent="Describe the school topic and the visual you need.";return;}
+ if(prompt.length>1200){status.textContent="Please keep the description under 1,200 characters.";return;}
+ status.textContent="Creating your educational image. This may take a little while…";
+ result.replaceChildren();
+ try{
+  const response=await fetch("/api/educational-image",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+   body:JSON.stringify({prompt,grade,mode})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Image generation failed.");
+  if(!data.image)throw new Error("The image provider returned no image.");
+  const image=document.createElement("img");
+  image.src=data.image;
+  image.alt="AI-generated educational illustration: "+prompt.slice(0,160);
+  image.loading="lazy";
+  const download=document.createElement("a");
+  download.href=data.image;
+  download.download="operation-iit-study-image.png";
+  download.textContent="Save generated image";
+  result.append(image,download);
+  status.textContent="Image generated. Please verify all labels, arrows and facts before using it for study.";
+ }catch(error){
+  status.textContent=error.message||"Could not generate the image. Please try again.";
  }
 }
 
