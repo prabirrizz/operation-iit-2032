@@ -33,7 +33,22 @@ export default async function handler(req, res) {
       return res.status(500).json({ error: "Could not load your student account." });
     }
     const students = await lookup.json();
-    if (students.length !== 1) return res.status(403).json({ error: "This email is not linked to a student account. Use student registration first." });
+    if (students.length > 1) return res.status(409).json({ error: "More than one student profile is linked to this account. Contact support." });
+    if (students.length === 0) {
+      const grade = Number(req.body?.currentClass);
+      if (!Number.isInteger(grade) || grade < 7 || grade > 12) return res.status(400).json({ error: "Choose your current class to activate Student Mode." });
+      const createCode = crypto.randomBytes(8).toString("hex").toUpperCase();
+      const createHash = crypto.createHash("sha256").update(createCode).digest("hex");
+      const create = await fetch(url + "/rest/v1/students", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: service, Authorization: "Bearer " + service, Prefer: "return=representation" },
+        body: JSON.stringify({ user_id: verified.user.id, current_class: grade, access_code_hash: createHash })
+      });
+      if (!create.ok) { console.error("STUDENT PROFILE CREATE:", create.status, await create.text()); return res.status(500).json({ error: "Could not activate Student Mode for this account." }); }
+      const created = await create.json();
+      if (!created.length) return res.status(500).json({ error: "Student profile was not returned after creation." });
+      students.push({ id: created[0].id, current_class: grade });
+    }
 
     const accessCode = crypto.randomBytes(8).toString("hex").toUpperCase();
     const accessCodeHash = crypto.createHash("sha256").update(accessCode).digest("hex");
