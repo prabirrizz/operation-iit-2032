@@ -154,9 +154,11 @@ export default async function handler(req, res) {
       } else if (key === "studentAI" || key === "mentorAI") {
         nextData[key] = String(value || "").slice(0, 50000);
       } else if (key === "aiChats") {
-        if (!Array.isArray(value) || value.length > 60) return res.status(400).json({ error: "AI chat history has an invalid format." });
+        if (!Array.isArray(value) || value.length > 500) return res.status(400).json({ error: "AI chat history has an invalid format." });
         nextData.aiChats = value.map(item => ({
           id: Number(item?.id) || Date.now(),
+          chatId: String(item?.chatId || "").slice(0, 100),
+          title: String(item?.title || "").slice(0, 100),
           question: String(item?.question || "").slice(0, 4000),
           answer: String(item?.answer || "").slice(0, 20000),
           image: String(item?.image || "").slice(0, 2800000),
