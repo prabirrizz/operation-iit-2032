@@ -881,7 +881,7 @@ async function mentorAccessClick(){
     document.getElementById("mentorStudentProfile").textContent="Mentor account active · Default student class "+grade;
     renderMentorStudents();
     show("mentorDashboard");
-    const active=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id");if(active)switchMentorStudent(active);
+    loadMentorStudentsFromServer();
     return;
    }
   }catch(e){console.error("MENTOR SESSION RESTORE:",e);}
@@ -920,7 +920,23 @@ function getMentorStudents(){
   if(select){select.innerHTML="";students.forEach((s,i)=>{const option=document.createElement("option");option.value=s.id;option.textContent="Student "+(i+1)+" · Class "+(s.currentClass||"—");select.appendChild(option);});if(students.length){select.value=students.some(s=>s.id===active)?active:students[0].id;}else{const option=document.createElement("option");option.value="";option.textContent="Connect a student to begin";select.appendChild(option);}}
   if(box){box.replaceChildren();if(!students.length){box.textContent="No students connected yet.";return;}students.forEach((s,i)=>{const card=document.createElement("div");card.className="task";const heading=document.createElement("strong");heading.textContent="Student "+(i+1)+(s.id===active?" · ACTIVE":"");const details=document.createElement("p");details.className="small";details.textContent="Class "+(s.currentClass||"—")+" · Account "+String(s.id).slice(0,8);const action=document.createElement("button");action.type="button";action.className=s.id===active?"primary":"secondary";action.textContent=s.id===active?"CURRENT WORKSPACE":"OPEN STUDENT WORKSPACE";action.onclick=()=>switchMentorStudent(s.id);card.append(heading,details,action);box.appendChild(card);});}
  }
- function switchMentorStudent(id){
+ async function loadMentorStudentsFromServer(){
+ const token=mentorRead("mentor_access_token");if(!token)return;
+ const fallback=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id");
+ try{
+  const response=await fetch("/api/mentor-students",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not refresh connected students.");
+  const students=Array.isArray(data.students)?data.students:[];
+  const remember=localStorage.getItem("mentor_refresh_token")!==null;
+  mentorStore("mentor_connected_students",JSON.stringify(students),remember);
+  const active=students.some(student=>student.id===fallback)?fallback:(students[0]?.id||"");
+  if(active)switchMentorStudent(active);else renderMentorStudents();
+ }catch(error){
+  console.error("MENTOR STUDENT LIST SYNC:",error);
+  if(fallback)switchMentorStudent(fallback);
+ }
+}
+function switchMentorStudent(id){
   const student=getMentorStudents().find(s=>s.id===id);if(!student)return;
   const remember=localStorage.getItem("mentor_refresh_token")!==null;mentorStore("mentor_selected_student_id",student.id,remember);mentorStore("mentor_selected_student_class",String(student.currentClass||"—"),remember);
   const index=getMentorStudents().findIndex(s=>s.id===student.id)+1;
@@ -979,7 +995,7 @@ async function verifyMentor(){
   renderMentorStudents();
   sessionStorage.removeItem("pending_mentor_code");sessionStorage.removeItem("pending_mentor_email");
   show("mentorDashboard");
-  switchMentorStudent(d.student.id);
+  loadMentorStudentsFromServer();
  }catch(e){out.textContent=e.message;}
 }
 
@@ -1154,7 +1170,7 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
   const data={};
   for(const [field,key] of Object.entries(keys)){
    const raw=localStorage.getItem(workspaceLocalKey(key,role));
-   if(raw!==null){try{data[field]=JSON.parse(raw);}catch(e){}}
+   if(raw!==null){try{data[field]=JSON.parse(raw);if(field==="notes"&&Array.isArray(data[field])){data[field]=data[field].map((note,index)=>({...note,id:note.id||("note-"+Date.now()+"-"+index)}));localStorage.setItem(workspaceLocalKey(key,role),JSON.stringify(data[field]));}}catch(e){}}
   }
   if(role==="student"){
    const checklist={},attendance={};
