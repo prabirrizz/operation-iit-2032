@@ -13,6 +13,10 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Enter the Student Access Code, mentor email and eight-digit OTP." });
     }
 
+    const approvedMentorEmail = String(process.env.APPROVED_MENTOR_EMAIL || "").trim().toLowerCase();
+    if (!approvedMentorEmail) return res.status(503).json({ error: "Mentor access is not configured yet. The site owner must approve a mentor email in Vercel." });
+    if (email !== approvedMentorEmail) return res.status(403).json({ error: "This email is not approved for mentor access." });
+
     const url = process.env.SUPABASE_URL;
     const anon = process.env.SUPABASE_ANON_KEY;
     const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -28,6 +32,10 @@ export default async function handler(req, res) {
     const verified = await auth.json();
     if (!auth.ok || !verified.user || !verified.access_token || !verified.refresh_token) {
       return res.status(400).json({ error: "Mentor verification failed. Check the OTP and try again." });
+    }
+
+    if (String(verified.user.email || "").trim().toLowerCase() !== approvedMentorEmail) {
+      return res.status(403).json({ error: "The verified account is not approved for mentor access." });
     }
 
     const hash = crypto.createHash("sha256").update(code).digest("hex");
