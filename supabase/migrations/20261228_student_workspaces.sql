@@ -11,3 +11,6 @@ alter table public.student_workspaces enable row level security;
 
 -- Access is intentionally routed through the server API using the service-role key.
 -- Do not add public/anon/authenticated policies for this table.
+
+revoke all on table public.student_workspaces from anon, authenticated;
+grant all on table public.student_workspaces to service_role;
