@@ -1079,7 +1079,7 @@ function publishYearlyPlan(){
   updatedAt: new Date().toISOString()
  };
 
- localStorage.setItem("mentor_yearly_plan",JSON.stringify(plan));
+ localStorage.setItem(mentorStudentStorageKey("mentor_yearly_plan"),JSON.stringify(plan));
 
  document.getElementById("plannerMessage").textContent =
   "Plan approved and saved on this device. Database publishing is not connected yet.";
