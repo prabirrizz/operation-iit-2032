@@ -945,7 +945,7 @@ function aiChatKey(mode){return mode==="mentor"?mentorStudentStorageKey("oii_lib
 function aiChatHistory(mode){try{return JSON.parse(localStorage.getItem(aiChatKey(mode))||"[]");}catch{return [];}}
 async function saveAIChatHistory(mode,history){
  const saved=history.slice(-60);
- localStorage.setItem(aiChatKey(mode),JSON.stringify(saved));
+ try{localStorage.setItem(aiChatKey(mode),JSON.stringify(saved));}catch(error){console.warn("Browser storage is full; attempting cloud save anyway.",error);}
  const token=workspaceToken(mode);
  if(!token)return false;
  const studentId=mode==="mentor"?(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")):"";
