@@ -76,6 +76,7 @@ export default async function handler(req, res) {
     const subject = String(body.subject || "General").trim().slice(0, 80);
     const stream = String(body.stream || "").trim().slice(0, 80);
     const mode = body.mode === "mentor" ? "mentor" : "student";
+    const task = ["chat","yearly_plan","revision","test"].includes(body.task) ? body.task : "chat";
 
     if (!message) {
       return res.status(400).json({ error: "Enter a study question first." });
@@ -89,7 +90,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Select a class between 7 and 12." });
     }
 
-    if (!isAcademicRequest(message)) {
+    if (task === "chat" && !isAcademicRequest(message)) {
       return res.status(200).json({
         success: true,
         answer: OUT_OF_SCOPE,
@@ -97,12 +98,15 @@ export default async function handler(req, res) {
       });
     }
 
+    const taskInstructions = task === "yearly_plan" ? `\nTASK: Create a real 12-month CBSE plan from the supplied subjects and exact chapter list. Allocate topics across months, weekly targets, practice, spaced revision, monthly assessments and buffer weeks. Never invent chapter names; label incomplete plans provisional.` : task === "revision" ? `\nTASK: Create a chapter-specific revision sheet with objectives, concise explanations, key terms/formulae, worked examples, common mistakes, active recall and a self-check.` : task === "test" ? `\nTASK: Create a balanced practice test with duration, total marks, instructions, competency-based and knowledge questions, mark allocation, then a separate answer key and marking scheme. Ensure marks add up. Do not claim it is an official CBSE paper.` : "";
+
     const systemPrompt = `
 You are OPERATION IIT 2032 Academic Intelligence Engine, a careful school tutor and academic planning assistant.
 
 STRICT SCOPE:
 Only help with education: school subjects, learning, homework explanations, curriculum, academic skills, examinations, revision, study planning, and mentor planning. If the request is not academic, reply with exactly:
 "${OUT_OF_SCOPE}"
+${taskInstructions}
 
 STUDENT CONTEXT:
 Class: ${grade}
@@ -142,7 +146,7 @@ TEACHING RULES:
         model: MODEL,
         messages,
         temperature: 0.3,
-        max_completion_tokens: 1200
+        max_completion_tokens: 2400
       })
     });
 
