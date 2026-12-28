@@ -939,7 +939,7 @@ async function generateStudyTask(task,mode){
  actions.classList.add("hidden");status.textContent="";
  out.textContent=task==="test"?"Creating test and answer key...":"Creating revision sheet...";
  try{
-  const r=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task,mode:"mentor",grade,subject,message:(task==="test"?"Create a practice test and marking scheme. ":"Create a revision sheet. ")+"Subject: "+subject+". Exact chapters/topics: "+chapters+". Use CBSE/NCERT level appropriate to the class; do not invent chapter names."})});
+  const r=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task,mode:"mentor",student_id:mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id"),grade,subject,message:(task==="test"?"Create a practice test and marking scheme. ":"Create a revision sheet. ")+"Subject: "+subject+". Exact chapters/topics: "+chapters+". Use CBSE/NCERT level appropriate to the class; do not invent chapter names."})});
   const d=await r.json();if(!r.ok)throw new Error(d.error||"Generation failed.");
   generatedStudyMaterial={kind:task,subject,chapters,grade,content:d.answer||"",createdAt:new Date().toISOString()};
   out.innerHTML=formatAcademicReply(generatedStudyMaterial.content);
@@ -1281,7 +1281,7 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
   try{
    for(const [field,key] of Object.entries(keys)){
     if(Object.prototype.hasOwnProperty.call(data,field)){
-     const allowed=role==="mentor"||field==="notes"||field==="studentAI"||field==="mentorNotes";
+     const allowed=role==="mentor"||field==="notes"||field==="studentAI"||field==="mentorNotes"||field==="resources";
      if(allowed)localStorage.setItem(workspaceLocalKey(key,role),JSON.stringify(data[field]));
     }
    }
