@@ -98,8 +98,8 @@ export default async function handler(req, res) {
       return res.status(413).json({ error: "Workspace is too large. Reduce attached image sizes and try again." });
     }
 
-    const studentKeys = new Set(["notes", "studentAI", "checklist", "attendance"]);
-    const mentorKeys = new Set(["notes", "mentorNotes", "resources", "base", "mentorAI", "approval", "yearlyPlan"]);
+    const studentKeys = new Set(["notes", "studentAI", "aiChats", "checklist", "attendance"]);
+    const mentorKeys = new Set(["notes", "mentorNotes", "resources", "base", "mentorAI", "aiChats", "approval", "yearlyPlan"]);
     const allowed = role === "student" ? studentKeys : mentorKeys;
     const nextData = { ...currentData };
 
@@ -153,6 +153,15 @@ export default async function handler(req, res) {
         nextData.base = String(value || "").slice(0, 50000);
       } else if (key === "studentAI" || key === "mentorAI") {
         nextData[key] = String(value || "").slice(0, 50000);
+      } else if (key === "aiChats") {
+        if (!Array.isArray(value) || value.length > 60) return res.status(400).json({ error: "AI chat history has an invalid format." });
+        nextData.aiChats = value.map(item => ({
+          id: Number(item?.id) || Date.now(),
+          question: String(item?.question || "").slice(0, 4000),
+          answer: String(item?.answer || "").slice(0, 20000),
+          image: String(item?.image || "").slice(0, 2800000),
+          createdAt: String(item?.createdAt || "").slice(0, 50)
+        }));
       } else if (key === "approval") {
         nextData.approval = Boolean(value);
       } else if (key === "yearlyPlan") {
