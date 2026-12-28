@@ -957,34 +957,23 @@ function formatAcademicReply(value){
  let plain=String(value||"").trim();
  if((plain.startsWith('"')&&plain.endsWith('"'))||(plain.startsWith("'")&&plain.endsWith("'")))plain=plain.slice(1,-1).trim();
  plain=plain.replace(/\x60{3}[a-zA-Z0-9_-]*\s*/g,"").replace(/\x60{3}/g,"").replace(/^\s*(?:markdown|md)\s*\n/i,"").replace(/\r\n?/g,"\n");
- plain=plain.replace(/([^\n])\s+(?=(?:[-*•])\s+)/g,"$1\n").replace(/([^\n])\s+(?=\d+[.)]\s+)/g,"$1\n");
+ plain=plain.replace(/\n\s*(?:—|–|―|---+|\*\*\*+)\s*\n/g,"\n\n");
+ plain=plain.replace(/([^\n])\s+(?=(?:[-*•–—])\s+)/g,"$1\n").replace(/([^\n])\s+(?=\d+[.)]\s+)/g,"$1\n");
  const lines=plain.split("\n"),blocks=[];let paragraph=[],list=[],listType="";
- const inline=(v)=>escapeAcademicHTML(v)
-  .replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")
-  .replace(/__(.*?)__/g,"<strong>$1</strong>")
-  .replace(/\*(.*?)\*/g,"<em>$1</em>")
-  .replace(/_(.*?)_/g,"<em>$1</em>")
-  .replace(/\x60([^ \x60][^\x60]*?)\x60/g,"$1")
-  .replace(/\x60/g,"").replace(/[#*_~]/g,"");
+ const inline=(v)=>escapeAcademicHTML(v).replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/__(.*?)__/g,"<strong>$1</strong>").replace(/\*(.*?)\*/g,"<em>$1</em>").replace(/_(.*?)_/g,"<em>$1</em>").replace(/\x60([^ \x60][^\x60]*?)\x60/g,"$1").replace(/\x60/g,"").replace(/[#*_~]/g,"").replace(/\s+[—–―]\s+/g," ").trim();
  const flushParagraph=()=>{if(paragraph.length){blocks.push("<p>"+paragraph.join(" ")+"</p>");paragraph=[];}};
  const flushList=()=>{if(list.length){blocks.push("<"+listType+">"+list.map(item=>"<li>"+inline(item)+"</li>").join("")+"</"+listType+">");list=[];listType="";}};
  for(let raw of lines){
   let line=raw.trim();
   if(!line){flushParagraph();flushList();continue;}
-  if(/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)){flushParagraph();flushList();continue;}
+  if(/^(?:[-–—―]{2,}|\*{3,}|_{3,})$/.test(line)){flushParagraph();flushList();continue;}
   const heading=line.match(/^#{1,6}\s+(.+)$/);
   if(heading){flushParagraph();flushList();blocks.push("<h3>"+inline(heading[1])+"</h3>");continue;}
-  const bullet=line.match(/^(?:[-*•])\s+(.+)$/),numbered=line.match(/^\d+[.)]\s+(.+)$/);
-  if(bullet||numbered){
-   flushParagraph();const type=bullet?"ul":"ol";if(listType&&listType!==type)flushList();
-   listType=type;list.push(bullet?bullet[1]:numbered[1]);continue;
-  }
-  flushList();
-  line=line.replace(/^\s*#{1,6}\s*/,"").replace(/^\s*>\s?/,"");
-  paragraph.push(inline(line));
+  const bullet=line.match(/^(?:[-*•]|[–—])\s+(.+)$/),numbered=line.match(/^\d+[.)]\s+(.+)$/);
+  if(bullet||numbered){flushParagraph();const type=bullet?"ul":"ol";if(listType&&listType!==type)flushList();listType=type;list.push(bullet?bullet[1]:numbered[1]);continue;}
+  flushList();line=line.replace(/^\s*#{1,6}\s*/,"").replace(/^\s*>\s?/,"");paragraph.push(inline(line));
  }
- flushParagraph();flushList();
- return blocks.join("");
+ flushParagraph();flushList();return blocks.join("");
 }
 function aiChatKey(mode){return mode==="mentor"?mentorStudentStorageKey("oii_lib_ai_mentor"):"oii_lib_ai_student";}
 function aiActiveChatKey(mode){return aiChatKey(mode)+"_active";}
@@ -999,15 +988,27 @@ function aiChatHistory(mode){
 }
 function aiActiveChatId(mode){let id=localStorage.getItem(aiActiveChatKey(mode));if(!id){id="chat-"+Date.now();localStorage.setItem(aiActiveChatKey(mode),id);}return id;}
 function aiChatTitle(item){return String(item?.title||item?.question||"New chat").trim().slice(0,54)||"New chat";}
+function fallbackCreativeTitle(question){
+ const stop=new Set(["what","why","how","when","where","which","who","is","are","was","were","the","a","an","to","for","of","in","on","and","or","can","could","would","please","explain","tell","me","about"]);
+ const words=String(question||"").replace(/[^a-zA-Z0-9 ]/g," ").toLowerCase().split(/\s+/).filter(w=>w&&!stop.has(w)).slice(0,5);
+ if(!words.length)return "A New Study Quest";
+ return words.map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(" ");
+}
 async function generateCreativeChatTitle(mode,token,grade,entry,history){
+ const fallback=fallbackCreativeTitle(entry.question);
+ const updateTitle=(title)=>{
+  const clean=String(title||"").replace(/^["'“”]+|["'“”]+$/g,"").replace(/[\r\n]+/g," ").replace(/\s+/g," ").trim().slice(0,48);
+  if(!clean)return;
+  history.forEach(item=>{if((item.chatId||"chat-legacy")===entry.chatId)item.title=clean;});
+  saveAIChatHistory(mode,history);renderAIChat(mode);
+ };
+ updateTitle(fallback);
  try{
-  const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"chat_title",mode,grade,subject:"Conversation title",student_id:mode==="mentor"?(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")):"",message:"First message: "+entry.question+"\nAIMAGEG answer: "+String(entry.answer||"").slice(0,900)})});
+  const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"chat_title",mode,grade,subject:"Conversation title",message:"Create a short creative title for this study conversation. First question: "+entry.question+" Context: "+String(entry.answer||"").slice(0,700)})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||"Title generation failed.");
-  const title=String(data.answer||"").replace(/^["'“”]+|["'“”]+$/g,"").replace(/[\\r\\n]+/g," ").trim().slice(0,48);
-  if(!title)return;
-  history.forEach(item=>{if((item.chatId||"chat-legacy")===entry.chatId)item.title=title;});
-  await saveAIChatHistory(mode,history);renderAIChat(mode);
- }catch(error){console.warn("Creative chat title unavailable; keeping the original title.",error);}
+  const title=String(data.answer||"").replace(/^["'“”]+|["'“”]+$/g,"").replace(/[\r\n]+/g," ").trim();
+  if(title)updateTitle(title);
+ }catch(error){console.warn("AI title generation failed; kept automatic title:",error);}
 }
 async function saveAIChatHistory(mode,history){
  const safeHistory=Array.isArray(history)?history:[];
@@ -1072,7 +1073,7 @@ async function askAcademicAI(message,mode,outputId){
   if(!response.ok)throw new Error(data.error||"Academic AI could not answer.");
   entry.answer=data.answer||"No answer was returned.";
   await saveAIChatHistory(mode,history);renderAIChat(mode);
-  if(isFirstMessage)await generateCreativeChatTitle(mode,token,grade,entry,history);
+  if(isFirstMessage)generateCreativeChatTitle(mode,token,grade,entry,history);
   output.textContent="Answer added to your conversation.";
   if(!data.blocked)generateAnswerVisual(message,mode,output,data.answer||"",data.grade||grade,entry.id);
  }catch(error){
