@@ -275,24 +275,37 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button class="primary wide" onclick="mentorNotice()">SAVE DAY CONTROL</button>
   <h3>ATTENDANCE REGISTER</h3>
   <p id="mentorAttendance" class="muted">Attendance records will appear here after database connection.</p>
- </div>
- <div id="mentorPlan" class="mentor-tab panel hidden">
-  <h2>YEARLY PLANNER GENERATOR</h2>
-  <p class="muted">Create a simple academic roadmap for the student's grade.</p>
-  <select id="plannerGrade">
-   <option value="8">Class 8</option><option value="9">Class 9</option>
-   <option value="10">Class 10</option><option value="11">Class 11</option>
-   <option value="12">Class 12</option>
-  </select>
-  <select id="plannerType">
-   <option>School foundation</option>
-   <option>JEE foundation</option>
-   <option>JEE preparation</option>
-  </select>
-  <textarea id="plannerGoals" placeholder="Add yearly goals, subjects or important dates"></textarea>
-  <button class="primary wide" onclick="plannerNotice()">PREPARE YEARLY PLAN WITH AI</button>
-  <p id="plannerMessage" class="notice">AI planner generation requires the AI backend.</p>
- </div>
+<div id="mentorPlan" class="mentor-tab panel hidden">
+ <h2>YEARLY ACADEMIC PLANNER</h2>
+ <p class="muted">Build a simple 12-month roadmap for your student.</p>
+
+ <label>STUDENT CLASS</label>
+ <select id="plannerGrade">
+  <option value="8">Class 8</option>
+  <option value="9">Class 9</option>
+  <option value="10">Class 10</option>
+  <option value="11">Class 11</option>
+  <option value="12">Class 12</option>
+ </select>
+
+ <label>PREPARATION TYPE</label>
+ <select id="plannerType">
+  <option>School Foundation</option>
+  <option>JEE Foundation</option>
+  <option>JEE Preparation</option>
+ </select>
+
+ <label>YEARLY GOALS</label>
+ <textarea id="plannerGoals" placeholder="Enter subjects, targets and important goals..."></textarea>
+
+ <button class="primary wide" onclick="generateYearlyPlan()">GENERATE YEARLY PLAN</button>
+
+ <p id="plannerMessage" class="notice">Your monthly roadmap will appear below.</p>
+
+ <div id="yearlyPlanOutput"></div>
+
+ <button class="primary wide" onclick="publishYearlyPlan()">APPROVE & PUBLISH PLAN</button>
+</div>
  <div id="mentorAI" class="mentor-tab panel hidden">
   <h2>AI MENTOR ASSISTANT</h2>
   <p class="muted">Plan assignments, review progress and prepare study schedules.</p>
@@ -597,6 +610,76 @@ async function restoreStudentSession() {
   } else {
     show("student");
   }
+} 
+ const plannerMonths = [
+ "January","February","March","April",
+ "May","June","July","August",
+ "September","October","November","December"
+];
+
+let currentYearlyPlan = [];
+
+function generateYearlyPlan(){
+ const grade = document.getElementById("plannerGrade").value;
+ const type = document.getElementById("plannerType").value;
+ const goals = document.getElementById("plannerGoals").value.trim();
+ const output = document.getElementById("yearlyPlanOutput");
+ const message = document.getElementById("plannerMessage");
+
+ currentYearlyPlan = plannerMonths.map((month,index)=>({
+  month,
+  target: goals
+   ? `Class ${grade} · ${type}\n${goals}\nMonthly focus: ${month} academic targets and revision.`
+   : `Class ${grade} · ${type}\nComplete planned syllabus targets and revise previous topics.`
+ }));
+
+ output.innerHTML = "";
+
+ currentYearlyPlan.forEach((item,index)=>{
+  const card = document.createElement("div");
+  card.className = "panel";
+  card.style.marginTop = "12px";
+
+  const heading = document.createElement("h3");
+  heading.textContent = item.month;
+
+  const editor = document.createElement("textarea");
+  editor.value = item.target;
+  editor.style.minHeight = "100px";
+  editor.setAttribute("aria-label",item.month+" targets");
+
+  editor.addEventListener("input",()=>{
+   currentYearlyPlan[index].target = editor.value;
+  });
+
+  card.appendChild(heading);
+  card.appendChild(editor);
+  output.appendChild(card);
+ });
+
+ message.textContent = "12 monthly targets generated. Review and edit them before approval.";
+}
+
+function publishYearlyPlan(){
+ if(currentYearlyPlan.length !== 12){
+  document.getElementById("plannerMessage").textContent =
+   "Generate your yearly plan first.";
+  return;
+ }
+
+ const plan = {
+  grade: document.getElementById("plannerGrade").value,
+  type: document.getElementById("plannerType").value,
+  goals: document.getElementById("plannerGoals").value,
+  months: currentYearlyPlan,
+  approved: true,
+  updatedAt: new Date().toISOString()
+ };
+
+ localStorage.setItem("mentor_yearly_plan",JSON.stringify(plan));
+
+ document.getElementById("plannerMessage").textContent =
+  "Plan approved and saved on this device. Database publishing is not connected yet.";
 }
 </script>
 </body>
