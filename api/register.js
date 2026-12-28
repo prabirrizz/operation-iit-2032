@@ -1,3 +1,21 @@
+async function findAuthUserByEmail(url, serviceKey, email) {
+  for (let page = 1; page <= 50; page++) {
+    const response = await fetch(url + "/auth/v1/admin/users?page=" + page + "&per_page=1000", {
+      headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey }
+    });
+    if (!response.ok) {
+      console.error("AUTH ACCOUNT LOOKUP:", response.status, await response.text());
+      throw new Error("Could not safely check whether this email already has an account.");
+    }
+    const data = await response.json();
+    const users = Array.isArray(data.users) ? data.users : [];
+    const match = users.find(user => String(user.email || "").trim().toLowerCase() === email);
+    if (match) return match;
+    if (users.length < 1000) return null;
+  }
+  throw new Error("Account lookup reached its safety limit. Please contact the administrator.");
+}
+
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -28,6 +46,16 @@ export default async function handler(req, res) {
     if (grade > 12) {
       return res.status(400).json({
         error: "Please select a class between 7 and 12."
+      });
+    }
+
+    const existingUser = await findAuthUserByEmail(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, userEmail);
+    if (existingUser) {
+      const role = String(existingUser.user_metadata?.role || "").toLowerCase();
+      return res.status(409).json({
+        error: role === "mentor"
+          ? "This email already has a mentor account. Please go to Mentor Sign In."
+          : "This email already has an account. Please go to Student Login."
       });
     }
 
