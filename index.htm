@@ -883,6 +883,7 @@ function renderSyllabusSources(){
  const links=grade<=8?[["NCERT Textbook Catalogue 2026–27","https://www.ncert.nic.in/division/pd/pdf/Ncert_Textbook_Catalogue_2026-27.pdf"],["NCERT class-wise e-Books and chapters","https://www.ncert.nic.in/state-uts-eBook.php?ln=en"],["CBSE Skill Education curriculum (VI–VIII)","https://cbseacademic.nic.in/skill-education-curriculum.html"]]:[["CBSE Curriculum 2026–27 — subject-wise syllabuses","https://cbseacademic.nic.in/curriculum_2027.html"],["CBSE Skill Education curriculum","https://cbseacademic.nic.in/skill-education-curriculum.html"],["NCERT Textbook Catalogue 2026–27","https://www.ncert.nic.in/division/pd/pdf/Ncert_Textbook_Catalogue_2026-27.pdf"]];
  box.innerHTML="<strong>CLASS "+grade+" OFFICIAL SOURCES</strong><ul>"+links.map(x=>"<li><a target=\"_blank\" rel=\"noopener\" href=\""+x[1]+"\">"+x[0]+"</a></li>").join("")+"</ul><p class=\"muted\">Use the exact subject and session listed by your school. For XI–XII, follow the registered subject combination and subject code.</p>";
 }
+renderSyllabusSources();
 function aiNotice(){
  const question=document.getElementById("aiQuestion").value;
  askAcademicAI(question,"student","aiMessage");
@@ -1134,7 +1135,7 @@ async function generateYearlyPlan(){
 }
 
 function publishYearlyPlan(){
- if(currentYearlyPlan.length !== 12){
+ if(!currentYearlyPlan.length){
   document.getElementById("plannerMessage").textContent =
    "Generate your yearly plan first.";
   return;
