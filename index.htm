@@ -787,11 +787,13 @@ function buildPlanner(){
  const root=document.getElementById("yearPlan");
  root.innerHTML="";
  const months=["April","May","June","July","August","September","October","November","December","January","February","March"];
- months.forEach((month,i)=>{
+ let savedPlan=null;try{savedPlan=JSON.parse(localStorage.getItem("mentor_yearly_plan")||"null");}catch(e){}
+ const planned=Array.isArray(savedPlan?.months)&&savedPlan.months.length?savedPlan.months:null;
+ (planned||months.map((month,i)=>({month,target:i<3?"Build concepts and complete planned chapters":i<7?"Practice, assignments and topic tests":i<10?"Revision and mock assessments":"Final revision and annual review"}))).forEach(item=>{
   const row=document.createElement("div");row.className="month";
-  const name=document.createElement("strong");name.textContent=month;
+  const name=document.createElement("strong");name.textContent=item.month||"Month";
   const details=document.createElement("span");details.className="muted";
-  details.textContent=i<3?"Build concepts and complete planned chapters":i<7?"Practice, assignments and topic tests":i<10?"Revision and mock assessments":"Final revision and annual review";
+  details.textContent=item.target||"Study target not set yet.";
   row.append(name,details);root.appendChild(row);
  });
 }
@@ -1142,7 +1144,7 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
  function libStorageKey(key){const dashboard=document.getElementById("mentorDashboard");const mentorActive=dashboard&&!dashboard.classList.contains("hidden");return mentorActive?mentorStudentStorageKey(key):key;}
  function libRead(key,fallback){try{return JSON.parse(localStorage.getItem(libStorageKey(key))||JSON.stringify(fallback));}catch{return fallback;}}
  function libWrite(key,value){localStorage.setItem(libStorageKey(key),JSON.stringify(value));scheduleWorkspaceSync();}
- let workspaceSyncTimer=null,workspaceSyncBusy=false,workspaceHydrating=false;
+ let workspaceSyncTimer=null,workspaceHydrating=false,workspaceSyncSequence=0;
  function workspaceToken(role){return role==="mentor"?(mentorRead("mentor_access_token")||""):(localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"");}
  function workspaceLocalKey(base,role){return role==="mentor"?mentorStudentStorageKey(base):base;}
  function workspaceLocalData(role){
@@ -1191,12 +1193,15 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
  async function syncWorkspace(role){
   const token=workspaceToken(role);if(!token)return;
   const studentId=role==="mentor"?(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")):"";
+  const requestSequence=++workspaceSyncSequence;
   if(role==="mentor"&&!studentId)return;
   const endpoint="/api/student-workspace"+(studentId?"?student_id="+encodeURIComponent(studentId):"");
   try{
    const response=await fetch(endpoint,{headers:{Authorization:"Bearer "+token},cache:"no-store"});
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||"Could not load shared workspace.");
+   if(requestSequence!==workspaceSyncSequence)return;
+   if(role==="mentor"&&studentId!==(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")))return;
    applyWorkspaceData(result.data||{},role);
    const local=workspaceLocalData(role),missing={};
    for(const [key,value] of Object.entries(local)){
@@ -1212,7 +1217,8 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
     if(label)label.textContent="Shared workspace synced · Class "+(result.currentClass||"—");
     const plan=result.data?.yearlyPlan;if(plan)renderSavedMentorPlan(plan);
    }else{
-    if(result.data?.yearlyPlan&&typeof buildPlanner==="function")buildPlanner();
+    if(typeof buildChecklist==="function")buildChecklist();
+    if(typeof buildPlanner==="function")buildPlanner();
    }
   }catch(error){
    console.error("WORKSPACE SYNC:",error);
