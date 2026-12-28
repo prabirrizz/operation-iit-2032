@@ -53,7 +53,23 @@ export default async function handler(req, res) {
     });
   }
 
+  const authorization = req.headers.authorization || "";
+  const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (!accessToken || !process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY) {
+    return res.status(401).json({ error: "Please sign in again to use Academic AI." });
+  }
+
   try {
+    const authCheck = await fetch(`${process.env.SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        "apikey": process.env.SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${accessToken}`
+      }
+    });
+    if (!authCheck.ok) {
+      return res.status(401).json({ error: "Your session has expired. Please sign in again." });
+    }
+
     const body = req.body || {};
     const message = String(body.message || "").trim();
     const grade = Number(body.grade);
