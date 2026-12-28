@@ -50,7 +50,7 @@ button{padding:13px 17px;border-radius:9px;font-weight:700}
 input,select,textarea{width:100%;padding:13px;margin:7px 0 13px;
  border:1px solid var(--border);border-radius:8px;background:#0d140c;color:white}
 textarea{min-height:100px;resize:vertical}
-.input-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:-3px 0 13px}.tool-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 14px;border:1px solid var(--border);border-radius:9px;background:#293625;color:var(--text);font-size:12px;font-weight:700;cursor:pointer}.tool-button:hover{border-color:var(--gold)}.photo-input{display:none}.photo-preview img{display:block;max-width:min(100%,360px);max-height:240px;object-fit:contain;border:1px solid var(--border);border-radius:10px;margin:8px 0}.photo-preview button{margin-bottom:12px}
+.input-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:-3px 0 13px}.tool-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 14px;border:1px solid var(--border);border-radius:9px;background:#293625;color:var(--text);font-size:12px;font-weight:700;cursor:pointer}.tool-button:hover{border-color:var(--gold)}.photo-input{display:none}.photo-preview img{display:block;max-width:min(100%,360px);max-height:240px;object-fit:contain;border:1px solid var(--border);border-radius:10px;margin:8px 0}.photo-preview button{margin-bottom:12px}.voice-live{display:inline-flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid #647b43;border-radius:10px;background:#1b2918;color:#dce8c9;font-size:12px;font-weight:700}.voice-bars{height:20px;display:flex;align-items:center;gap:3px}.voice-bars i{display:block;width:3px;height:6px;border-radius:4px;background:#b6d17b;animation:voicePulse .65s ease-in-out infinite alternate}.voice-bars i:nth-child(2){animation-delay:.12s}.voice-bars i:nth-child(3){animation-delay:.24s}.voice-bars i:nth-child(4){animation-delay:.36s}.voice-bars i:nth-child(5){animation-delay:.48s}.voice-live.paused .voice-bars i{animation-play-state:paused;height:4px}@keyframes voicePulse{from{height:4px;opacity:.55}to{height:19px;opacity:1}}.voice-stop{background:#713d32!important;border:1px solid #b96d5b!important;color:white!important}.voice-stop:hover{border-color:#e49a85!important}
 label{display:block;color:#cbd1c2;font-size:14px;margin:10px 0}
 input[type=checkbox]{width:auto;margin-right:9px;accent-color:#849b53}
 .notice{color:var(--gold);font-size:13px;line-height:1.5}
@@ -936,24 +936,74 @@ function handlePlannerPhoto(event,id){
  remove.onclick=()=>{delete plannerPhotos[id];URL.revokeObjectURL(plannerPhotoUrls[id]);delete plannerPhotoUrls[id];root.innerHTML="";event.target.value="";};
  root.append(img,info,remove);
 }
+function stopDictation(id){
+ const active=window.activePlannerRecognition;
+ if(active && active.datasetField===id){active.stop();}
+}
 function startDictation(id){
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  const status=document.getElementById(id+"VoiceStatus");
- if(!SpeechRecognition){status.textContent="Voice typing isn't supported in this browser. Try Chrome.";return;}
+ const box=document.getElementById(id);
+ const toolbar=status?.closest(".input-tools");
+ if(!SpeechRecognition){if(status)status.textContent="Live voice input isn't supported here. Try Chrome.";return;}
+ if(!box||!toolbar)return;
  if(window.activePlannerRecognition){try{window.activePlannerRecognition.stop();}catch(e){}}
- const recognition=new SpeechRecognition();window.activePlannerRecognition=recognition;
- recognition.lang="en-IN";recognition.interimResults=false;recognition.continuous=false;
- status.textContent="Listening… speak now";
+ const recognition=new SpeechRecognition();
+ window.activePlannerRecognition=recognition;
+ recognition.datasetField=id;
+ recognition.lang="en-IN";
+ recognition.interimResults=true;
+ recognition.continuous=true;
+ const startingText=box.value;
+ let finalText="";
+ let stoppedByUser=false;
+ const micButton=[...toolbar.querySelectorAll("button")].find(b=>(b.getAttribute("onclick")||"").includes("startDictation"));
+ let live=toolbar.querySelector(".voice-live");
+ if(!live){
+  live=document.createElement("span");
+  live.className="voice-live";
+  live.innerHTML='<span class="voice-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>LISTENING</span>';
+  toolbar.appendChild(live);
+ }
+ live.classList.remove("paused");
+ let stopButton=toolbar.querySelector(".voice-stop");
+ if(!stopButton){
+  stopButton=document.createElement("button");
+  stopButton.type="button";
+  stopButton.className="tool-button voice-stop";
+  stopButton.textContent="■ STOP";
+  toolbar.appendChild(stopButton);
+ }
+ stopButton.onclick=()=>{stoppedByUser=true;recognition.stop();};
+ stopButton.classList.remove("hidden");
+ if(micButton)micButton.classList.add("hidden");
+ if(status)status.textContent="Listening — speak and watch your words appear...";
  recognition.onresult=(event)=>{
-  const spoken=event.results[0][0].transcript;
-  const box=document.getElementById(id);
-  box.value+=(box.value.trim()?" ":"")+spoken;
+  let interim="";
+  for(let i=event.resultIndex;i<event.results.length;i++){
+   const part=event.results[i][0].transcript;
+   if(event.results[i].isFinal)finalText+=part;
+   else interim+=part;
+  }
+  const combined=[startingText,finalText,interim].filter(Boolean).join(startingText?" ":" ");
+  box.value=combined;
   box.dispatchEvent(new Event("input",{bubbles:true}));
-  status.textContent="Voice added";
  };
- recognition.onerror=(event)=>{status.textContent=event.error==="not-allowed"?"Microphone permission denied. Allow it in browser settings.":"Voice input error: "+event.error;};
- recognition.onend=()=>{if(status.textContent==="Listening… speak now")status.textContent="Voice input ready";};
- try{recognition.start();}catch(e){status.textContent="Could not start microphone. Try again.";}
+ recognition.onerror=(event)=>{
+  if(status)status.textContent=event.error==="not-allowed"?"Microphone permission denied. Allow it in Chrome site settings.":"Voice input issue: "+event.error;
+ };
+ recognition.onend=()=>{
+  if(window.activePlannerRecognition===recognition)window.activePlannerRecognition=null;
+  live.classList.add("paused");
+  stopButton.classList.add("hidden");
+  if(micButton)micButton.classList.remove("hidden");
+  if(status)status.textContent=stoppedByUser?"Voice input stopped. You can edit the text.":(finalText?"Voice text added. You can continue editing.":"Voice input ended.");
+ };
+ try{recognition.start();}catch(e){
+  live.classList.add("paused");stopButton.classList.add("hidden");
+  if(micButton)micButton.classList.remove("hidden");
+  if(status)status.textContent="Could not start microphone. Try again.";
+ }
 }
 
 </script>
