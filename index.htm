@@ -323,7 +323,6 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button onclick="studentTab('syllabus',this)">SYLLABUS</button>
   <button onclick="studentTab('planner',this)">YEARLY PLAN</button>
   <button onclick="studentTab('studyai',this)">AI STUDY</button>
-  <button onclick="studentTab('studentGenerator',this)">STUDY IMAGES</button>
   <button onclick="studentTab('studentDiagramStudio',this)">STUDY DIAGRAM MAKER</button>
   <button onclick="studentTab('materials',this)">LIBRARY</button>
   <button onclick="studentTab('studentNotes',this)">MY NOTES</button>
@@ -391,18 +390,6 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <div id="studyai" class="student-tab hidden section ai-fullscreen"><div class="panel ai-screen-panel"><div class="ai-workspace">
 <aside class="ai-chat-sidebar"><div class="ai-sidebar-brand">OPERATION IIT <span>STUDY AI</span></div><button type="button" class="secondary wide ai-new-chat" onclick="startNewAIChat('student')">＋ New chat</button><div class="ai-chat-list-label">YOUR CHATS</div><div id="studentAIChatList" class="ai-chat-list"></div></aside>
 <div class="ai-chat-main"><div class="ai-chat-topline"><strong>Study AI</strong><span>Academic learning assistant</span></div><div id="studentAIChat" class="ai-chat-thread" aria-live="polite"></div><div class="ai-composer-area"><div class="photo-preview" id="aiQuestionPhotoPreview"></div><div class="ai-composer-wrap"><label class="ai-icon-button" title="Attach a photo" aria-label="Attach a photo">＋<input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'aiQuestion')" aria-label="Choose or take a photo"></label><textarea id="aiQuestion" class="ai-chat-composer" placeholder="Message Study AI" rows="1"></textarea><button type="button" class="ai-icon-button" onclick="startDictation('aiQuestion')" aria-label="Use microphone" title="Use microphone">🎙</button><button type="button" class="primary ai-send-button" onclick="aiNotice()" aria-label="Send message" title="Send message">↑</button></div><p class="ai-chat-hint"><span id="aiQuestionVoiceStatus">Microphone ready</span> · Enter to send · Shift + Enter for a new line</p></div><div id="aiMessage" class="hidden" aria-live="polite"></div></div></div><div class="ai-loading-screen hidden" id="studentAILoading" role="status" aria-live="polite"><div class="ai-spinner"></div><strong>Getting your workspace ready</strong><span>Loading your chats</span><span>Starting the AI engine</span></div></div></div>
-
- <div id="studentGenerator" class="student-tab hidden section">
-  <div class="panel">
-   <div class="eyebrow">EDUCATIONAL VISUAL CREATION</div>
-   <h2>STUDY IMAGES</h2>
-   <p class="muted">Create labelled educational illustrations for a school topic. Review every label and fact against your textbook.</p>
-   <textarea id="studentImagePrompt" placeholder="Example: A clear educational illustration of the water cycle, showing evaporation, condensation and precipitation."></textarea>
-   <button class="primary wide" onclick="generateAcademicImage('student')">GENERATE STUDY IMAGE</button>
-   <p id="studentImageStatus" class="notice" aria-live="polite">Describe the visual you need.</p>
-   <div id="studentImageResult" class="study-image-result"></div>
-  </div>
- </div>
 
  <div id="studentDiagramStudio" class="student-tab hidden section">
   <div class="panel">
@@ -995,11 +982,20 @@ function formatAcademicReply(value){
 }
 function aiChatKey(mode){return mode==="mentor"?mentorStudentStorageKey("oii_lib_ai_mentor"):"oii_lib_ai_student";}
 function aiActiveChatKey(mode){return aiChatKey(mode)+"_active";}
-function aiChatHistory(mode){try{return JSON.parse(localStorage.getItem(aiChatKey(mode))||"[]");}catch{return [];}}
+function aiChatHistory(mode){
+ try{
+  const raw=JSON.parse(localStorage.getItem(aiChatKey(mode))||"[]");
+  if(Array.isArray(raw))return raw.filter(item=>item&&typeof item==="object");
+  if(Array.isArray(raw?.messages))return raw.messages.filter(item=>item&&typeof item==="object");
+  if(Array.isArray(raw?.history))return raw.history.filter(item=>item&&typeof item==="object");
+  return [];
+ }catch{return [];}
+}
 function aiActiveChatId(mode){let id=localStorage.getItem(aiActiveChatKey(mode));if(!id){id="chat-"+Date.now();localStorage.setItem(aiActiveChatKey(mode),id);}return id;}
 function aiChatTitle(item){return String(item?.title||item?.question||"New chat").trim().slice(0,54)||"New chat";}
 async function saveAIChatHistory(mode,history){
- const saved=history.slice(-500);try{localStorage.setItem(aiChatKey(mode),JSON.stringify(saved));}catch(error){console.warn("Browser storage full; attempting cloud save.",error);}
+ const safeHistory=Array.isArray(history)?history:[];
+ const saved=safeHistory.slice(-500);try{localStorage.setItem(aiChatKey(mode),JSON.stringify(saved));}catch(error){console.warn("Browser storage full; attempting cloud save.",error);}
  const token=workspaceToken(mode);if(!token)return false;const studentId=mode==="mentor"?(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")):"";
  try{const response=await fetch("/api/student-workspace"+(studentId?"?student_id="+encodeURIComponent(studentId):""),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({student_id:studentId||undefined,data:{aiChats:saved}})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not sync AI chat history.");return true;}catch(error){console.warn("AI chat cloud sync failed:",error);return false;}
 }
@@ -1009,7 +1005,7 @@ function openAIWorkspace(mode){
  loading.classList.remove("hidden");
  renderAIChat(mode);
  const box=document.getElementById(mode==="mentor"?"mentorAIQuestion":"aiQuestion");
- window.setTimeout(()=>{loading.classList.add("hidden");box?.focus();},850);
+ window.setTimeout(()=>{loading.classList.add("hidden");box?.focus();},320);
 }
 function startNewAIChat(mode){const id="chat-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);localStorage.setItem(aiActiveChatKey(mode),id);renderAIChat(mode);document.getElementById(mode==="mentor"?"mentorAIQuestion":"aiQuestion")?.focus();}
 function openAIChat(mode,id){localStorage.setItem(aiActiveChatKey(mode),id);renderAIChat(mode);}
@@ -1477,6 +1473,9 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
    if(Array.isArray(data.aiChats)){
     const chatKey=role==="mentor"?"oii_lib_ai_mentor":"oii_lib_ai_student";
     localStorage.setItem(workspaceLocalKey(chatKey,role),JSON.stringify(data.aiChats));
+   }else if(data.aiChats&&Array.isArray(data.aiChats.messages)){
+    const chatKey=role==="mentor"?"oii_lib_ai_mentor":"oii_lib_ai_student";
+    localStorage.setItem(workspaceLocalKey(chatKey,role),JSON.stringify(data.aiChats.messages));
    }
    if(data.yearlyPlan&&role==="mentor")localStorage.setItem(mentorStudentStorageKey("mentor_yearly_plan"),JSON.stringify(data.yearlyPlan));
    if(data.yearlyPlan&&role==="student")localStorage.setItem("mentor_yearly_plan",JSON.stringify(data.yearlyPlan));
