@@ -1,0 +1,180 @@
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Vary", "Authorization");
+  if (req.method !== "GET" && req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed." });
+  }
+
+  try {
+    const url = process.env.SUPABASE_URL;
+    const anon = process.env.SUPABASE_ANON_KEY;
+    const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !anon || !service) {
+      return res.status(500).json({ error: "Server configuration is incomplete." });
+    }
+
+    const authHeader = String(req.headers.authorization || "");
+    const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!accessToken) return res.status(401).json({ error: "Sign in to sync this workspace." });
+
+    const identityResponse = await fetch(url + "/auth/v1/user", {
+      headers: { apikey: anon, Authorization: "Bearer " + accessToken }
+    });
+    const identity = await identityResponse.json();
+    if (!identityResponse.ok || !identity.id) {
+      return res.status(401).json({ error: "Your session has expired. Sign in again." });
+    }
+
+    const requestedId = String(req.method === "GET" ? req.query?.student_id || "" : req.body?.student_id || "").trim();
+    let studentId = "";
+    let role = "";
+
+    const ownStudentResponse = await fetch(
+      url + "/rest/v1/students?user_id=eq." + encodeURIComponent(identity.id) + "&select=id,current_class",
+      { headers: { apikey: service, Authorization: "Bearer " + service } }
+    );
+    if (!ownStudentResponse.ok) {
+      console.error("WORKSPACE OWN STUDENT LOOKUP:", ownStudentResponse.status, await ownStudentResponse.text());
+      return res.status(500).json({ error: "Could not identify your student account." });
+    }
+    const ownStudents = await ownStudentResponse.json();
+
+    if (ownStudents.length === 1) {
+      role = "student";
+      studentId = ownStudents[0].id;
+      if (requestedId && requestedId !== studentId) {
+        return res.status(403).json({ error: "Students can only access their own workspace." });
+      }
+    } else {
+      role = "mentor";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedId)) {
+        return res.status(400).json({ error: "Select a valid connected student first." });
+      }
+      const linkResponse = await fetch(
+        url + "/rest/v1/mentor_links?mentor_user_id=eq." + encodeURIComponent(identity.id) +
+          "&student_id=eq." + encodeURIComponent(requestedId) + "&select=id",
+        { headers: { apikey: service, Authorization: "Bearer " + service } }
+      );
+      if (!linkResponse.ok) {
+        console.error("WORKSPACE LINK CHECK:", linkResponse.status, await linkResponse.text());
+        return res.status(500).json({ error: "Could not verify this mentor connection." });
+      }
+      const links = await linkResponse.json();
+      if (!links.length) return res.status(403).json({ error: "This student is not connected to your mentor account." });
+      studentId = requestedId;
+    }
+
+    const studentResponse = await fetch(
+      url + "/rest/v1/students?id=eq." + encodeURIComponent(studentId) + "&select=id,current_class",
+      { headers: { apikey: service, Authorization: "Bearer " + service } }
+    );
+    if (!studentResponse.ok) {
+      console.error("WORKSPACE STUDENT RECORD:", studentResponse.status, await studentResponse.text());
+      return res.status(500).json({ error: "Could not load the student record." });
+    }
+    const studentRows = await studentResponse.json();
+    if (studentRows.length !== 1) return res.status(404).json({ error: "Student account was not found." });
+
+    const workspaceUrl = url + "/rest/v1/student_workspaces?student_id=eq." + encodeURIComponent(studentId) + "&select=data,updated_at";
+    const currentResponse = await fetch(workspaceUrl, {
+      headers: { apikey: service, Authorization: "Bearer " + service }
+    });
+    if (!currentResponse.ok) {
+      console.error("WORKSPACE LOAD:", currentResponse.status, await currentResponse.text());
+      return res.status(500).json({ error: "Could not load shared workspace. Apply the database migration first." });
+    }
+    const currentRows = await currentResponse.json();
+    const currentData = currentRows[0]?.data && typeof currentRows[0].data === "object" ? currentRows[0].data : {};
+
+    if (req.method === "GET") {
+      return res.status(200).json({
+        success: true, role, studentId, currentClass: studentRows[0].current_class,
+        data: currentData, updatedAt: currentRows[0]?.updated_at || null
+      });
+    }
+
+    const incoming = req.body?.data;
+    if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+      return res.status(400).json({ error: "Workspace data is missing or invalid." });
+    }
+    if (JSON.stringify(incoming).length > 3200000) {
+      return res.status(413).json({ error: "Workspace is too large. Reduce attached image sizes and try again." });
+    }
+
+    const studentKeys = new Set(["notes", "studentAI"]);
+    const mentorKeys = new Set(["notes", "mentorNotes", "resources", "base", "mentorAI", "approval", "yearlyPlan"]);
+    const allowed = role === "student" ? studentKeys : mentorKeys;
+    const nextData = { ...currentData };
+
+    for (const [key, value] of Object.entries(incoming)) {
+      if (!allowed.has(key)) continue;
+      if (key === "notes" || key === "mentorNotes" || key === "resources") {
+        if (!Array.isArray(value) || value.length > 100) {
+          return res.status(400).json({ error: "A workspace list has an invalid format or too many entries." });
+        }
+        if (key === "notes") {
+          const oldNotes = Array.isArray(currentData.notes) ? currentData.notes : [];
+          nextData.notes = value.map((note, index) => {
+            if (!note || typeof note !== "object") return null;
+            const id = String(note.id || "").slice(0, 100);
+            const title = String(note.title || "").slice(0, 180);
+            const old = oldNotes.find((item, oldIndex) =>
+              (id && item?.id === id) || (!id && oldIndex === index && String(item?.title || "") === title)
+            );
+            return {
+              id: id || (old?.id ? String(old.id) : "legacy-" + index + "-" + title.slice(0, 30)),
+              title,
+              body: String(note.body || "").slice(0, 50000),
+              photo: String(note.photo || "").slice(0, 2800000),
+              correction: role === "student" ? String(old?.correction || "") : String(note.correction || "").slice(0, 20000)
+            };
+          }).filter(Boolean);
+        } else {
+          nextData[key] = value.slice(0, 100).map(item => ({
+            id: String(item?.id || "").slice(0, 100),
+            title: String(item?.title || "").slice(0, 180),
+            body: String(item?.body || item?.description || "").slice(0, 50000),
+            description: String(item?.description || "").slice(0, 20000),
+            photo: String(item?.photo || "").slice(0, 2800000)
+          }));
+        }
+      } else if (key === "base") {
+        nextData.base = String(value || "").slice(0, 50000);
+      } else if (key === "studentAI" || key === "mentorAI") {
+        nextData[key] = String(value || "").slice(0, 50000);
+      } else if (key === "approval") {
+        nextData.approval = Boolean(value);
+      } else if (key === "yearlyPlan") {
+        if (!value || typeof value !== "object" || !Array.isArray(value.months) || value.months.length > 12) {
+          return res.status(400).json({ error: "The yearly plan has an invalid format." });
+        }
+        nextData.yearlyPlan = value;
+      }
+    }
+
+    const saveResponse = await fetch(url + "/rest/v1/student_workspaces?on_conflict=student_id", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: service,
+        Authorization: "Bearer " + service,
+        Prefer: "resolution=merge-duplicates,return=minimal"
+      },
+      body: JSON.stringify({
+        student_id: studentId,
+        data: nextData,
+        updated_by: identity.id,
+        updated_at: new Date().toISOString()
+      })
+    });
+    if (!saveResponse.ok) {
+      console.error("WORKSPACE SAVE:", saveResponse.status, await saveResponse.text());
+      return res.status(500).json({ error: "Could not save shared workspace. Check that the database migration has been applied." });
+    }
+
+    return res.status(200).json({ success: true, role, studentId, updatedAt: new Date().toISOString() });
+  } catch (error) {
+    console.error("STUDENT WORKSPACE API ERROR:", error);
+    return res.status(500).json({ error: "Workspace sync failed. Please try again." });
+  }
+}
