@@ -185,6 +185,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button onclick="studentTab('syllabus',this)">SYLLABUS</button>
   <button onclick="studentTab('planner',this)">YEARLY PLAN</button>
   <button onclick="studentTab('studyai',this)">AI STUDY</button>
+  <button onclick="studentTab('studentGenerator',this)">AI GENERATOR</button>
   <button onclick="studentTab('studentDiagramStudio',this)">STUDY DIAGRAM MAKER</button>
   <button onclick="studentTab('materials',this)">LIBRARY</button>
   <button onclick="studentTab('studentNotes',this)">MY NOTES</button>
@@ -270,26 +271,25 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
    <button class="primary wide" onclick="aiNotice()">ASK STUDY ASSISTANT</button>
    <div id="aiMessage" class="notice ai-response" aria-live="polite">Ask an academic question to get started.</div>
    <div class="task">
-    <h3>AI REVISION & TEST CREATOR</h3>
-    <input id="studentStudySubject" placeholder="Subject">
-    <textarea id="studentStudyChapters" placeholder="Exact chapters/topics from your school syllabus"></textarea>
-    <button class="secondary wide" onclick="generateStudyTask('revision','student')">CREATE REVISION SHEET</button>
-    <button class="primary wide" onclick="generateStudyTask('test','student')">CREATE PRACTICE TEST + ANSWERS</button>
-    <div id="studentStudyTaskOutput" class="notice ai-response" aria-live="polite">Generated material appears here.</div>
-   </div>
-   <div class="task">
-    <h3>EDUCATIONAL IMAGE CREATOR</h3>
-    <p class="muted">Create a visual illustration for a school topic. Check scientific labels and facts against your textbook.</p>
-    <textarea id="studentImagePrompt" placeholder="Example: A clear educational illustration of the water cycle, showing evaporation, condensation and precipitation."></textarea>
-    <button class="secondary wide" onclick="generateAcademicImage('student')">GENERATE STUDY IMAGE</button>
-    <p id="studentImageStatus" class="notice" aria-live="polite">Image generation is being prepared.</p>
-    <div id="studentImageResult" class="study-image-result"></div>
-
-   
+    <h3>VISUAL EXPLANATION</h3>
+    <p class="muted">When a diagram would help, open the dedicated AI Generator to create a supporting educational illustration.</p>
+    <button class="secondary wide" onclick="studentTab('studentGenerator')">OPEN AI GENERATOR</button>
    </div>
   </div>
  </div>
 
+
+ <div id="studentGenerator" class="student-tab hidden section">
+  <div class="panel">
+   <div class="eyebrow">EDUCATIONAL VISUAL CREATION</div>
+   <h2>AI GENERATOR</h2>
+   <p class="muted">Create labelled educational illustrations for a school topic. Review every label and fact against your textbook.</p>
+   <textarea id="studentImagePrompt" placeholder="Example: A clear educational illustration of the water cycle, showing evaporation, condensation and precipitation."></textarea>
+   <button class="primary wide" onclick="generateAcademicImage('student')">GENERATE STUDY IMAGE</button>
+   <p id="studentImageStatus" class="notice" aria-live="polite">Describe the visual you need.</p>
+   <div id="studentImageResult" class="study-image-result"></div>
+  </div>
+ </div>
 
  <div id="studentDiagramStudio" class="student-tab hidden section">
   <div class="panel">
@@ -500,6 +500,13 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
    <button class="secondary wide" onclick="generateStudyTask('revision','mentor')">CREATE REVISION SHEET</button>
    <button class="primary wide" onclick="generateStudyTask('test','mentor')">CREATE TEST + MARKING SCHEME</button>
    <div id="mentorStudyTaskOutput" class="notice ai-response" aria-live="polite">Generated teaching material appears here.</div>
+   <div id="mentorStudyPublishActions" class="task hidden">
+    <strong>Where should this material be published?</strong>
+    <p class="small">Student Library publishes to the selected student. Mentor Library saves a mentor-owned resource that the student can view.</p>
+    <button class="primary wide" onclick="publishGeneratedStudyMaterial('student')">UPLOAD TO STUDENT LIBRARY</button>
+    <button class="secondary wide" onclick="publishGeneratedStudyMaterial('mentor')">UPLOAD TO MENTOR LIBRARY</button>
+    <p id="mentorStudyPublishStatus" class="notice" aria-live="polite"></p>
+   </div>
   </div>
   <div class="task">
    <h3>EDUCATIONAL IMAGE CREATOR</h3>
@@ -614,6 +621,7 @@ let studentEmail="";
 let studentCode="";
 let studentNameValue="";
 let studentGradeValue="";
+let generatedStudyMaterial=null;
 
 const pages=["home","student","studentLogin","verify","success","studentDashboard","mentor","mentorVerify","mentorDashboard"];
 
@@ -838,7 +846,9 @@ function escapeAcademicHTML(value){
  return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
 function formatAcademicReply(value){
- let safe=escapeAcademicHTML(value).replace(/\r\n?/g,"\n");
+ let plain=String(value||"").trim();
+ if((plain.startsWith('"')&&plain.endsWith('"'))||(plain.startsWith("'")&&plain.endsWith("'")))plain=plain.slice(1,-1).trim();
+ let safe=escapeAcademicHTML(plain).replace(/\r\n?/g,"\n");
  safe=safe.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>");
  safe=safe.replace(/(^|\n)### (.*?)(?=\n|$)/g,"$1<h4>$2</h4>");
  safe=safe.replace(/(^|\n)## (.*?)(?=\n|$)/g,"$1<h3>$2</h3>");
@@ -872,6 +882,12 @@ async function askAcademicAI(message,mode,outputId){
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Academic AI could not answer.");
   output.innerHTML=formatAcademicReply(data.answer||"No answer was returned.");
+  const visualButton=document.createElement("button");
+  visualButton.type="button";
+  visualButton.className="secondary wide";
+  visualButton.textContent="GENERATE A SUPPORTING EDUCATIONAL IMAGE";
+  visualButton.onclick=()=>generateAnswerVisual(message,mode,output);
+  output.appendChild(visualButton);
  }catch(error){
   output.textContent=error.message||"Could not connect to Academic AI. Please try again.";
  }
@@ -910,13 +926,43 @@ async function generateStudentYearlyPlan(){
  }
 }
 async function generateStudyTask(task,mode){
- const mentor=mode==="mentor",subject=document.getElementById(mentor?"mentorStudySubject":"studentStudySubject").value.trim(),chapters=document.getElementById(mentor?"mentorStudyChapters":"studentStudyChapters").value.trim(),out=document.getElementById(mentor?"mentorStudyTaskOutput":"studentStudyTaskOutput");
- const token=mentor?(localStorage.getItem("mentor_access_token")||sessionStorage.getItem("mentor_access_token")||""):(localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"");
- const grade=Number(mentor?(localStorage.getItem("mentor_student_class")||sessionStorage.getItem("mentor_student_class")||document.getElementById("plannerGrade").value):(localStorage.getItem("student_grade")||studentGradeValue));
- if(!token){out.textContent="Please sign in again.";return;}if(!subject||!chapters){out.textContent="Enter the subject and exact chapter/topic names first.";return;}
+ const subject=document.getElementById("mentorStudySubject").value.trim();
+ const chapters=document.getElementById("mentorStudyChapters").value.trim();
+ const out=document.getElementById("mentorStudyTaskOutput");
+ const actions=document.getElementById("mentorStudyPublishActions");
+ const status=document.getElementById("mentorStudyPublishStatus");
+ const token=mentorRead("mentor_access_token");
+ const grade=Number(mentorRead("mentor_selected_student_class")||mentorRead("mentor_student_class")||document.getElementById("plannerGrade").value);
+ if(!token){out.textContent="Please sign in again.";return;}
+ if(!mentorRead("mentor_selected_student_id")){out.textContent="Select a connected student first.";return;}
+ if(!subject||!chapters){out.textContent="Enter the subject and exact chapter/topic names first.";return;}
+ actions.classList.add("hidden");status.textContent="";
  out.textContent=task==="test"?"Creating test and answer key...":"Creating revision sheet...";
- try{const r=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task,mode,grade,subject,message:(task==="test"?"Create a practice test and marking scheme. ":"Create a revision sheet. ")+"Subject: "+subject+". Exact chapters/topics: "+chapters+". Use CBSE/NCERT level appropriate to the class; do not invent chapter names."})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Generation failed.");out.innerHTML=formatAcademicReply(d.answer||"");}catch(e){out.textContent=e.message||"Generation failed.";}
+ try{
+  const r=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task,mode:"mentor",grade,subject,message:(task==="test"?"Create a practice test and marking scheme. ":"Create a revision sheet. ")+"Subject: "+subject+". Exact chapters/topics: "+chapters+". Use CBSE/NCERT level appropriate to the class; do not invent chapter names."})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Generation failed.");
+  generatedStudyMaterial={kind:task,subject,chapters,grade,content:d.answer||"",createdAt:new Date().toISOString()};
+  out.innerHTML=formatAcademicReply(generatedStudyMaterial.content);
+  actions.classList.remove("hidden");
+ }catch(e){generatedStudyMaterial=null;out.textContent=e.message||"Generation failed.";}
 }
+function publishGeneratedStudyMaterial(destination){
+ const status=document.getElementById("mentorStudyPublishStatus");
+ if(!generatedStudyMaterial){status.textContent="Generate a revision sheet or test first.";return;}
+ const title=(generatedStudyMaterial.kind==="test"?"Practice Test · ":"Revision Sheet · ")+generatedStudyMaterial.subject;
+ const item={id:"ai-"+Date.now(),title,description:"Class "+generatedStudyMaterial.grade+" · "+generatedStudyMaterial.chapters,body:generatedStudyMaterial.content,createdAt:generatedStudyMaterial.createdAt};
+ if(destination==="student"){
+  const resources=libRead(LIB_KEYS.resources,[]);
+  resources.unshift(item);libWrite(LIB_KEYS.resources,resources);
+  status.textContent="Published to the selected student's Library. The student can view it in Library → Mentor Uploads.";
+ }else{
+  const notes=libRead(LIB_KEYS.mentorNotes,[]);
+  notes.unshift(item);libWrite(LIB_KEYS.mentorNotes,notes);
+  status.textContent="Saved to Mentor Library. The selected student can view it in Mentor Library.";
+ }
+ renderLibraryViews();
+}
+
 function renderSyllabusSources(){
  const grade=Number(document.getElementById("syllabusGradeSelect").value),box=document.getElementById("syllabusSources");
  const links=grade<=8?[["NCERT Textbook Catalogue 2026–27","https://www.ncert.nic.in/division/pd/pdf/Ncert_Textbook_Catalogue_2026-27.pdf"],["NCERT class-wise e-Books and chapters","https://www.ncert.nic.in/state-uts-eBook.php?ln=en"],["CBSE Skill Education curriculum (VI–VIII)","https://cbseacademic.nic.in/skill-education-curriculum.html"]]:[["CBSE Curriculum 2026–27 — subject-wise syllabuses","https://cbseacademic.nic.in/curriculum_2027.html"],["CBSE Skill Education curriculum","https://cbseacademic.nic.in/skill-education-curriculum.html"],["NCERT Textbook Catalogue 2026–27","https://www.ncert.nic.in/division/pd/pdf/Ncert_Textbook_Catalogue_2026-27.pdf"]];
@@ -1235,7 +1281,7 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
   try{
    for(const [field,key] of Object.entries(keys)){
     if(Object.prototype.hasOwnProperty.call(data,field)){
-     const allowed=role==="mentor"||field==="notes"||field==="studentAI";
+     const allowed=role==="mentor"||field==="notes"||field==="studentAI"||field==="mentorNotes";
      if(allowed)localStorage.setItem(workspaceLocalKey(key,role),JSON.stringify(data[field]));
     }
    }
@@ -1423,6 +1469,18 @@ function startDictation(id){
 }
 
 
+async function generateAnswerVisual(question,mode,output){
+ const status=document.createElement("p");status.className="notice";status.textContent="Creating a supporting illustration...";output.appendChild(status);
+ const token=mode==="mentor"?mentorRead("mentor_access_token"):(localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"");
+ const grade=Number(mode==="mentor"?(mentorRead("mentor_selected_student_class")||mentorRead("mentor_student_class")):(localStorage.getItem("student_grade")||studentGradeValue));
+ try{
+  const response=await fetch("/api/educational-image",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({prompt:"Create a clear, accurate, school-level educational illustration to support this question: "+String(question).slice(0,900)+". Use readable labels, a clean textbook diagram style, and no decorative text.",grade,mode})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Image generation failed.");
+  if(!data.image)throw new Error("The image provider returned no image.");
+  const image=document.createElement("img");image.src=data.image;image.alt="Supporting educational illustration";image.loading="lazy";image.style.cssText="display:block;max-width:100%;max-height:520px;object-fit:contain;margin:12px auto;border-radius:10px";
+  status.textContent="Supporting illustration created. Verify labels and facts against your textbook.";output.appendChild(image);
+ }catch(error){status.textContent=error.message||"Could not create the illustration.";}
+}
 async function generateAcademicImage(mode){
  const student=mode==="student";
  const promptBox=document.getElementById(student?"studentImagePrompt":"mentorImagePrompt");
