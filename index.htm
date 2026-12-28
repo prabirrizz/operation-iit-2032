@@ -1645,6 +1645,23 @@ function startDictation(id){
 }
 
 
+async function compressStudyImage(source){
+ return new Promise(resolve=>{
+  const img=new Image();
+  img.onload=()=>{
+   const scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+   const canvas=document.createElement("canvas");
+   canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+   canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+   const context=canvas.getContext("2d");
+   if(!context){resolve(source);return;}
+   context.drawImage(img,0,0,canvas.width,canvas.height);
+   try{resolve(canvas.toDataURL("image/jpeg",0.78));}catch(error){resolve(source);}
+  };
+  img.onerror=()=>resolve(source);
+  img.src=source;
+ });
+}
 async function generateAnswerVisual(question,mode,output,answer="",verifiedGrade=0,entryId=0){
  const status=document.createElement("p");
  status.className="notice";
@@ -1665,7 +1682,8 @@ async function generateAnswerVisual(question,mode,output,answer="",verifiedGrade
   if(!response.ok)throw new Error(data.error||"The supporting image could not be generated.");
   if(!data.image)throw new Error(data.error||"The image provider returned no image.");
   const image=document.createElement("img");
-  image.src=data.image;
+  const storedImage=await compressStudyImage(data.image);
+  image.src=storedImage;
   image.alt="Educational visual aid for: "+String(question).slice(0,120);
   image.loading="lazy";
   image.style.cssText="display:block;width:100%;max-width:760px;max-height:520px;object-fit:contain;margin:12px auto 4px;border-radius:12px;border:1px solid var(--border)";
@@ -1676,7 +1694,7 @@ async function generateAnswerVisual(question,mode,output,answer="",verifiedGrade
   status.replaceWith(image);
   image.insertAdjacentElement("afterend",caption);
   const history=aiChatHistory(mode),saved=history.find(item=>item.id===entryId);
-  if(saved){saved.image=data.image;saveAIChatHistory(mode,history);renderAIChat(mode);renderSavedAIImages(mode);}
+  if(saved){saved.image=storedImage;saveAIChatHistory(mode,history);renderAIChat(mode);renderSavedAIImages(mode);}
  }catch(error){
   status.textContent="Image unavailable for this answer: "+(error.message||"Please try again later.");
  }
@@ -1710,7 +1728,8 @@ async function generateAcademicImage(mode){
   if(!response.ok)throw new Error(data.error||"Image generation failed.");
   if(!data.image)throw new Error("The image provider returned no image.");
   const image=document.createElement("img");
-  image.src=data.image;
+  const storedImage=await compressStudyImage(data.image);
+  image.src=storedImage;
   image.alt="AI-generated educational illustration: "+prompt.slice(0,160);
   image.loading="lazy";
   const download=document.createElement("a");
@@ -1718,7 +1737,7 @@ async function generateAcademicImage(mode){
   download.download="operation-iit-study-image.png";
   download.textContent="Save generated image";
   result.append(image,download);
-  const history=aiChatHistory(mode);history.unshift({id:Date.now(),question:prompt,answer:"Study image generated from the Study Images tool.",image:data.image,createdAt:new Date().toISOString()});
+  const history=aiChatHistory(mode);history.unshift({id:Date.now(),question:prompt,answer:"Study image generated from the Study Images tool.",image:storedImage,createdAt:new Date().toISOString()});
   saveAIChatHistory(mode,history);renderSavedAIImages(mode);
   status.textContent="Image generated and saved automatically to AI Library. Please verify all labels, arrows and facts before using it for study.";
  }catch(error){
