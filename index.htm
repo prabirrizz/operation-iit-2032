@@ -923,8 +923,11 @@ function buildPlanner(){
  const root=document.getElementById("yearPlan");
  root.innerHTML="";
  const months=["April","May","June","July","August","September","October","November","December","January","February","March"];
- let savedPlan=null;try{savedPlan=JSON.parse(localStorage.getItem("mentor_yearly_plan")||"null");}catch(e){}
+ let savedPlan=null;try{savedPlan=JSON.parse(localStorage.getItem("oii_student_yearly_plan")||"null")||JSON.parse(localStorage.getItem("mentor_yearly_plan")||"null");}catch(e){}
  const planned=Array.isArray(savedPlan?.months)&&savedPlan.months.length?savedPlan.months:null;
+ const savedStudentPlan=document.getElementById("studentYearlyPlanOutput");
+ const savedStudentStatus=document.getElementById("studentYearlyPlanStatus");
+ if(savedPlan?.answer&&savedStudentPlan){savedStudentPlan.innerHTML=formatAcademicReply(savedPlan.answer);if(savedStudentStatus)savedStudentStatus.textContent="Your saved AI yearly plan is loaded. You can generate an updated version anytime."}
  (planned||months.map((month,i)=>({month,target:i<3?"Build concepts and complete planned chapters":i<7?"Practice, assignments and topic tests":i<10?"Revision and mock assessments":"Final revision and annual review"}))).forEach(item=>{
   const row=document.createElement("div");row.className="month";
   const name=document.createElement("strong");name.textContent=item.month||"Month";
@@ -994,6 +997,16 @@ function aiChatHistory(mode){
 }
 function aiActiveChatId(mode){let id=localStorage.getItem(aiActiveChatKey(mode));if(!id){id="chat-"+Date.now();localStorage.setItem(aiActiveChatKey(mode),id);}return id;}
 function aiChatTitle(item){return String(item?.title||item?.question||"New chat").trim().slice(0,54)||"New chat";}
+async function generateCreativeChatTitle(mode,token,grade,entry,history){
+ try{
+  const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"chat_title",mode,grade,subject:"Conversation title",student_id:mode==="mentor"?(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")):"",message:"First message: "+entry.question+"\nAIMAGEG answer: "+String(entry.answer||"").slice(0,900)})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Title generation failed.");
+  const title=String(data.answer||"").replace(/^["'“”]+|["'“”]+$/g,"").replace(/[\\r\\n]+/g," ").trim().slice(0,48);
+  if(!title)return;
+  history.forEach(item=>{if((item.chatId||"chat-legacy")===entry.chatId)item.title=title;});
+  await saveAIChatHistory(mode,history);renderAIChat(mode);
+ }catch(error){console.warn("Creative chat title unavailable; keeping the original title.",error);}
+}
 async function saveAIChatHistory(mode,history){
  const safeHistory=Array.isArray(history)?history:[];
  const saved=safeHistory.slice(-500);try{localStorage.setItem(aiChatKey(mode),JSON.stringify(saved));}catch(error){console.warn("Browser storage full; attempting cloud save.",error);}
@@ -1035,7 +1048,9 @@ async function askAcademicAI(message,mode,outputId){
  if(!Number.isInteger(grade)||grade<7||grade>12){output.textContent="Please select a student class between 7 and 12.";return;}
  if(!message.trim()){output.textContent="Enter an academic question first.";return;}
  output.textContent="Thinking through your question...";
- const history=aiChatHistory(mode),chatId=aiActiveChatId(mode),entry={id:Date.now(),chatId,title:message.trim().slice(0,54),question:message.trim(),answer:"Thinking…",image:"",createdAt:new Date().toISOString()};
+ const history=aiChatHistory(mode),chatId=aiActiveChatId(mode);
+ const isFirstMessage=!history.some(item=>(item.chatId||"chat-legacy")===chatId);
+ const entry={id:Date.now(),chatId,title:message.trim().slice(0,54),question:message.trim(),answer:"Thinking…",image:"",createdAt:new Date().toISOString()};
  history.push(entry);saveAIChatHistory(mode,history);renderAIChat(mode);
  try{
   const response=await fetch("/api/study-ai",{
@@ -1055,6 +1070,7 @@ async function askAcademicAI(message,mode,outputId){
   if(!response.ok)throw new Error(data.error||"Academic AI could not answer.");
   entry.answer=data.answer||"No answer was returned.";
   await saveAIChatHistory(mode,history);renderAIChat(mode);
+  if(isFirstMessage)await generateCreativeChatTitle(mode,token,grade,entry,history);
   output.textContent="Answer added to your conversation.";
   if(!data.blocked)generateAnswerVisual(message,mode,output,data.answer||"",data.grade||grade,entry.id);
  }catch(error){
@@ -1089,8 +1105,10 @@ async function generateStudentYearlyPlan(){
   });
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"The AI planner could not complete the request.");
-  output.innerHTML=formatAcademicReply(data.answer||"No plan was returned.");
-  status.textContent="Your AI plan is ready. Check every chapter against your school's official syllabus.";
+  const planAnswer=data.answer||"No plan was returned.";
+  output.innerHTML=formatAcademicReply(planAnswer);
+  try{localStorage.setItem("oii_student_yearly_plan",JSON.stringify({grade,subject,chapters,answer:planAnswer,generatedAt:new Date().toISOString()}));}catch(storageError){console.warn("Could not save the AI yearly plan locally.",storageError);}
+  status.textContent="Your AI plan is ready and saved on this device. Check every chapter against your school's official syllabus.";
  }catch(error){
   output.textContent="";
   status.textContent=error.message||"Could not generate your yearly plan. Please try again.";
