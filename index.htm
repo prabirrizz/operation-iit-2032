@@ -897,19 +897,19 @@ function escapeAcademicHTML(value){
 function formatAcademicReply(value){
  let plain=String(value||"").trim();
  if((plain.startsWith('"')&&plain.endsWith('"'))||(plain.startsWith("'")&&plain.endsWith("'")))plain=plain.slice(1,-1).trim();
- plain=plain.replace(/\\x60{3}[a-zA-Z0-9_-]*\\s*/g,"").replace(/\\x60{3}/g,"").replace(/^\\s*(?:markdown|md)\\s*\\n/i,"");
- plain=plain.replace(/([^\\n])\\s+(?=(?:[-*•])\\s+)/g,"$1\\n").replace(/([^\\n])\\s+(?=\\d+[.)]\\s+)/g,"$1\\n");
- const lines=escapeAcademicHTML(plain).replace(/\\r\\n?/g,"\\n").split("\\n");
+ plain=plain.replace(/\x60{3}[a-zA-Z0-9_-]*\s*/g,"").replace(/\x60{3}/g,"").replace(/^\s*(?:markdown|md)\s*\n/i,"");
+ plain=plain.replace(/([^\n])\s+(?=(?:[-*•])\s+)/g,"$1\n").replace(/([^\n])\s+(?=\d+[.)]\s+)/g,"$1\n");
+ const lines=escapeAcademicHTML(plain).replace(/\r\n?/g,"\n").split("\n");
  const blocks=[];let paragraph=[],list=[],listType="";
  const flushParagraph=()=>{if(paragraph.length){blocks.push("<p>"+paragraph.join(" ")+"</p>");paragraph=[];}};
  const flushList=()=>{if(list.length){blocks.push("<"+listType+">"+list.map(item=>"<li>"+item+"</li>").join("")+"</"+listType+">");list=[];listType="";}};
  for(let line of lines){
   line=line.trim();if(!line){flushParagraph();flushList();continue;}
-  const heading=line.match(/^#{1,4}\\s+(.+)$/);
+  const heading=line.match(/^#{1,4}\s+(.+)$/);
   if(heading){flushParagraph();flushList();blocks.push("<h3>"+heading[1]+"</h3>");continue;}
-  const bullet=line.match(/^(?:[-*•])\\s+(.+)$/),numbered=line.match(/^\\d+[.)]\\s+(.+)$/);
-  if(bullet||numbered){flushParagraph();const type=bullet?"ul":"ol";if(listType&&listType!==type)flushList();listType=type;list.push((bullet?bullet[1]:numbered[1]).replace(/\\*\\*(.*?)\\*\\*/g,"<strong>$1</strong>"));continue;}
-  flushList();line=line.replace(/\\*\\*(.*?)\\*\\*/g,"<strong>$1</strong>").replace(/\\*(.*?)\\*/g,"<em>$1</em>");paragraph.push(line);
+  const bullet=line.match(/^(?:[-*•])\s+(.+)$/),numbered=line.match(/^\d+[.)]\s+(.+)$/);
+  if(bullet||numbered){flushParagraph();const type=bullet?"ul":"ol";if(listType&&listType!==type)flushList();listType=type;list.push((bullet?bullet[1]:numbered[1]).replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>"));continue;}
+  flushList();line=line.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/\*(.*?)\*/g,"<em>$1</em>");paragraph.push(line);
  }
  flushParagraph();flushList();return blocks.join("");
 }
