@@ -941,6 +941,27 @@ function formatAcademicReply(value){
  flushParagraph();flushList();
  return blocks.join("");
 }
+function aiChatKey(mode){return mode==="mentor"?"oii_lib_ai_mentor":"oii_lib_ai_student";}
+function aiChatHistory(mode){try{return JSON.parse(localStorage.getItem(aiChatKey(mode))||"[]");}catch{return [];}}
+function saveAIChatHistory(mode,history){localStorage.setItem(aiChatKey(mode),JSON.stringify(history.slice(-60)));scheduleWorkspaceSync();}
+function renderAIChat(mode){
+ const host=document.getElementById(mode==="mentor"?"mentorAIChat":"studentAIChat");if(!host)return;
+ host.replaceChildren();
+ aiChatHistory(mode).forEach(item=>{
+  const user=document.createElement("div");user.className="ai-chat-row user";
+  const ub=document.createElement("div");ub.className="ai-chat-bubble";ub.textContent=item.question||"";user.appendChild(ub);host.appendChild(user);
+  const assistant=document.createElement("div");assistant.className="ai-chat-row assistant";
+  const ab=document.createElement("div");ab.className="ai-chat-bubble ai-response";ab.innerHTML=formatAcademicReply(item.answer||"");
+  if(item.image){const img=document.createElement("img");img.src=item.image;img.alt="Saved study image";img.loading="lazy";ab.appendChild(img);}
+  assistant.appendChild(ab);host.appendChild(assistant);
+ });
+ host.scrollTop=host.scrollHeight;
+}
+function renderSavedAIImages(mode){
+ const host=document.getElementById("aiLibrarySaved");if(!host)return;
+ const items=aiChatHistory(mode).filter(item=>item.image);
+ host.innerHTML=items.length?'<h3>YOUR SAVED STUDY IMAGES</h3>'+items.slice().reverse().map(item=>'<div class="ai-library-entry"><strong>'+escapeHTML(item.question||"Study image")+'</strong><img src="'+item.image+'" alt="Saved study image"><p class="small">Saved automatically from your AI conversation.</p></div>').join(""):'<p class="muted">Your generated study images will appear here automatically.</p>';
+}
 async function askAcademicAI(message,mode,outputId){
  const output=document.getElementById(outputId);
  const studentToken=localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"";
@@ -968,11 +989,11 @@ async function askAcademicAI(message,mode,outputId){
   });
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"Academic AI could not answer.");
-  output.innerHTML=formatAcademicReply(data.answer||"No answer was returned.");
-  if(!data.blocked){
-   // Every successful academic answer gets an automatically generated visual aid.
-   generateAnswerVisual(message,mode,output,data.answer||"",data.grade||grade);
-  }
+  const history=aiChatHistory(mode);
+  const entry={id:Date.now(),question:message.trim(),answer:data.answer||"No answer was returned.",image:"",createdAt:new Date().toISOString()};
+  history.push(entry);saveAIChatHistory(mode,history);renderAIChat(mode);
+  output.textContent="Answer added to your conversation.";
+  if(!data.blocked)generateAnswerVisual(message,mode,output,data.answer||"",data.grade||grade,entry.id);
  }catch(error){
   output.textContent=error.message||"Could not connect to Academic AI. Please try again.";
  }
@@ -1055,12 +1076,12 @@ function renderSyllabusSources(){
 }
 renderSyllabusSources();
 function aiNotice(){
- const question=document.getElementById("aiQuestion").value;
- askAcademicAI(question,"student","aiMessage");
+ const box=document.getElementById("aiQuestion"),question=box.value.trim();if(!question)return;
+ box.value="";askAcademicAI(question,"student","aiMessage");
 }
 function mentorNotice(){
- const question=document.getElementById("mentorAIQuestion").value;
- askAcademicAI(question,"mentor","mentorAIMessage");
+ const box=document.getElementById("mentorAIQuestion"),question=box.value.trim();if(!question)return;
+ box.value="";askAcademicAI(question,"mentor","mentorAIMessage");
 }
 
 function mentorStore(key,value,remember){
@@ -1617,7 +1638,7 @@ function startDictation(id){
 }
 
 
-async function generateAnswerVisual(question,mode,output,answer="",verifiedGrade=0){
+async function generateAnswerVisual(question,mode,output,answer="",verifiedGrade=0,entryId=0){
  const status=document.createElement("p");
  status.className="notice";
  status.textContent="Preparing a supporting educational image…";
@@ -1647,6 +1668,8 @@ async function generateAnswerVisual(question,mode,output,answer="",verifiedGrade
   caption.style.margin="4px 0 12px";
   status.replaceWith(image);
   image.insertAdjacentElement("afterend",caption);
+  const history=aiChatHistory(mode),saved=history.find(item=>item.id===entryId);
+  if(saved){saved.image=data.image;saveAIChatHistory(mode,history);renderAIChat(mode);renderSavedAIImages(mode);}
  }catch(error){
   status.textContent="Image unavailable for this answer: "+(error.message||"Please try again later.");
  }
