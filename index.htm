@@ -341,13 +341,13 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 <section id="mentor" class="panel hidden section">
  <div class="eyebrow">AUTHORISED INSTRUCTOR</div>
  <h2>MENTOR ACCESS</h2>
- <p class="muted">MENTOR / INSTRUCTOR: FATHER</p>
- <p class="muted">Enter the Student Access Code shared by your student.</p>
+ <p class="muted">MENTOR / INSTRUCTOR ACCESS</p>
+ <p class="muted">Enter the main Student Access Code shared by one of your students. Verify your email to activate mentor access.</p>
  <input id="mentorAccessCode" maxlength="16" placeholder="16-character Student Access Code" autocomplete="off">
  <input id="mentorEmail" type="email" placeholder="Your mentor email address" autocomplete="email">
  <label><input id="mentorRememberMe" type="checkbox"> Remember this mentor on this device</label>
  <button class="primary wide" onclick="startMentorVerification()">VERIFY STUDENT & SEND OTP</button>
- <p id="mentorMessage" class="notice">A verification code will be sent after the student code is checked.</p>
+ <p id="mentorMessage" class="notice">A one-time email verification code will be sent after the student code is checked.</p>
  <button class="ghost wide" onclick="show('home')">BACK</button>
 </section>
 
@@ -374,6 +374,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button onclick="mentorTab('mentorResources',this)">MY LIBRARY</button>
   <button onclick="mentorTab('mentorAILibrary',this)">AI LIBRARY</button>
   <button onclick="mentorTab('mentorTasks',this)">INSTRUCTIONS</button>
+  <button onclick="mentorTab('mentorSettings',this)">SETTINGS · STUDENTS</button>
  </div>
  <div id="mentorOverview" class="mentor-tab panel">
   <h2>STUDENT PROFILE</h2>
@@ -389,6 +390,15 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button class="primary wide" onclick="mentorNotice()">SAVE DAY CONTROL</button>
   <h3>ATTENDANCE REGISTER</h3>
   <p id="mentorAttendance" class="muted">Attendance records will appear here after database connection.</p>
+ </div>
+ <div id="mentorSettings" class="mentor-tab panel hidden">
+  <h2>MENTOR SETTINGS · CONNECTED STUDENTS</h2>
+  <p class="muted">Add another student using their 16-character Student Access Code. Each student code can be connected to one mentor account.</p>
+  <input id="additionalStudentCode" maxlength="16" autocomplete="off" placeholder="16-character Student Access Code">
+  <button class="primary wide" onclick="addMentorStudent()">ADD STUDENT</button>
+  <p id="addStudentMessage" class="notice" aria-live="polite"></p>
+  <h3>CONNECTED STUDENTS</h3>
+  <div id="mentorConnectedStudents" class="task">Your linked students will appear here.</div>
  </div>
  <div id="mentorPlan" class="mentor-tab panel hidden">
  <h2>YEARLY ACADEMIC PLANNER</h2>
@@ -811,7 +821,8 @@ async function mentorAccessClick(){
     mentorStore("mentor_access_token",d.access_token,remember);
     mentorStore("mentor_refresh_token",d.refresh_token,remember);
     const grade=localStorage.getItem("mentor_student_class")||sessionStorage.getItem("mentor_student_class")||"—";
-    document.getElementById("mentorStudentProfile").textContent="Linked student account · Class "+grade;
+    document.getElementById("mentorStudentProfile").textContent="Mentor account active · Default student class "+grade;
+    renderMentorStudents();
     show("mentorDashboard");
     return;
    }
@@ -838,6 +849,29 @@ async function startMentorVerification(){
  }catch(e){out.textContent=e.message;}
 }
 
+function mentorRead(key){return localStorage.getItem(key)||sessionStorage.getItem(key)||"";}
+function mentorWrite(key,value){const remember=localStorage.getItem("mentor_refresh_token")!==null;mentorStore(key,value,remember);}
+function renderMentorStudents(){
+ const box=document.getElementById("mentorConnectedStudents");if(!box)return;
+ let students=[];try{students=JSON.parse(mentorRead("mentor_connected_students")||"[]");}catch(e){}
+ if(!students.length){const id=mentorRead("mentor_student_id"),grade=mentorRead("mentor_student_class");if(id)students=[{id:id,currentClass:grade||"—"}];}
+ box.innerHTML=students.length?students.map((s,i)=>'<div class="task"><strong>Student '+(i+1)+'</strong><p class="small">Class '+String(s.currentClass||"—")+' · Account '+String(s.id||"").slice(0,8)+'</p></div>').join(""):"No students connected yet.";
+}
+async function addMentorStudent(){
+ const code=document.getElementById("additionalStudentCode").value.trim().toUpperCase();
+ const out=document.getElementById("addStudentMessage");const token=mentorRead("mentor_access_token");
+ if(!/^[A-F0-9]{16}$/.test(code)){out.textContent="Enter a valid 16-character Student Access Code.";return;}
+ if(!token){out.textContent="Your mentor session expired. Sign in again.";return;}
+ out.textContent="Verifying student code and connecting account...";
+ try{
+  const r=await fetch("/api/mentor-add-student",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({student_access_code:code})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not connect this student.");
+  let students=[];try{students=JSON.parse(mentorRead("mentor_connected_students")||"[]");}catch(e){}
+  if(!students.some(s=>s.id===d.student.id))students.push(d.student);
+  mentorWrite("mentor_connected_students",JSON.stringify(students));document.getElementById("additionalStudentCode").value="";
+  out.textContent=d.alreadyLinked?"This student is already connected to your mentor account.":"Student successfully connected.";renderMentorStudents();
+ }catch(e){out.textContent=e.message||"Could not connect student.";}
+}
 async function verifyMentor(){
  const code=sessionStorage.getItem("pending_mentor_code")||"";
  const email=sessionStorage.getItem("pending_mentor_email")||"";
@@ -855,7 +889,9 @@ async function verifyMentor(){
   mentorStore("mentor_email",d.mentorEmail||email,remember);
   mentorStore("mentor_student_id",d.student.id,remember);
   mentorStore("mentor_student_class",String(d.student.currentClass),remember);
+  mentorStore("mentor_connected_students",JSON.stringify([{id:d.student.id,currentClass:d.student.currentClass}]),remember);
   document.getElementById("mentorStudentProfile").textContent="Linked student account · Class "+d.student.currentClass;
+  renderMentorStudents();
   sessionStorage.removeItem("pending_mentor_code");sessionStorage.removeItem("pending_mentor_email");
   show("mentorDashboard");
  }catch(e){out.textContent=e.message;}
