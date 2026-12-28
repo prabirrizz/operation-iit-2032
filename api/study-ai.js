@@ -88,7 +88,7 @@ export default async function handler(req, res) {
     const subject = String(body.subject || "General").trim().slice(0, 80);
     const stream = String(body.stream || "").trim().slice(0, 80);
     const mode = body.mode === "mentor" ? "mentor" : "student";
-    const task = ["chat","yearly_plan","revision","test"].includes(body.task) ? body.task : "chat";
+    const task = ["chat","chat_title","yearly_plan","revision","test"].includes(body.task) ? body.task : "chat";
 
     if (task === "revision" || task === "test") {
       const studentId = String(body.student_id || "").trim();
@@ -155,7 +155,7 @@ export default async function handler(req, res) {
       if (quickReply) return res.status(200).json({ success: true, answer: quickReply, model: "AIMAGEG", mode, grade });
     }
 
-    const taskInstructions = task === "yearly_plan" ? `\nTASK: Create a real 12-month CBSE plan from the supplied subjects and exact chapter list. Allocate topics across months, weekly targets, practice, spaced revision, monthly assessments and buffer weeks. Never invent chapter names; label incomplete plans provisional. Use exactly these 12 month headings in order: April, May, June, July, August, September, October, November, December, January, February, March. Under each heading provide syllabus targets, weekly focus, practice and revision.` : task === "revision" ? `\nTASK: Create a chapter-specific revision sheet with objectives, concise explanations, key terms/formulae, worked examples, common mistakes, active recall and a self-check.` : task === "test" ? `\nTASK: Create a balanced practice test with duration, total marks, instructions, competency-based and knowledge questions, mark allocation, then a separate answer key and marking scheme. Ensure marks add up. Do not claim it is an official CBSE paper.` : "";
+    const taskInstructions = task === "chat_title" ? "\nTASK: Create a creative, accurate title for this conversation based on the first message and answer context. Return ONLY the title, 3–6 words, maximum 48 characters. No quotation marks, emojis, numbering, or explanation. Make it specific and memorable, not generic." : task === "yearly_plan" ? `\nTASK: Create a real 12-month CBSE plan from the supplied subjects and exact chapter list. Allocate topics across months, weekly targets, practice, spaced revision, monthly assessments and buffer weeks. Never invent chapter names; label incomplete plans provisional. Use exactly these 12 month headings in order: April, May, June, July, August, September, October, November, December, January, February, March. Under each heading provide syllabus targets, weekly focus, practice and revision.` : task === "revision" ? `\nTASK: Create a chapter-specific revision sheet with objectives, concise explanations, key terms/formulae, worked examples, common mistakes, active recall and a self-check.` : task === "test" ? `\nTASK: Create a balanced practice test with duration, total marks, instructions, competency-based and knowledge questions, mark allocation, then a separate answer key and marking scheme. Ensure marks add up. Do not claim it is an official CBSE paper.` : "";
 
     const systemPrompt = `
 You are AIMAGEG, the friendly AI study companion inside OPERATION IIT 2032. You are a careful school tutor and academic planning assistant.
@@ -213,7 +213,7 @@ TEACHING RULES:
         model: MODEL,
         messages,
         temperature: 0.3,
-        max_completion_tokens: 2400
+        max_completion_tokens: task === "chat_title" ? 80 : 2400
       })
     });
 
