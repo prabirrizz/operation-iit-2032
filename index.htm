@@ -157,6 +157,9 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button onclick="studentTab('planner',this)">YEARLY PLAN</button>
   <button onclick="studentTab('studyai',this)">AI STUDY</button>
   <button onclick="studentTab('materials',this)">LIBRARY</button>
+  <button onclick="studentTab('studentNotes',this)">MY NOTES</button>
+  <button onclick="studentTab('mentorLibrary',this)">MENTOR LIBRARY</button>
+  <button onclick="studentTab('aiLibrary',this)">AI LIBRARY</button>
   <button onclick="studentTab('attendance',this)">ATTENDANCE</button>
  </div>
 
@@ -223,6 +226,26 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   </div>
  </div>
 
+ <div id="studentNotes" class="student-tab hidden section">
+  <div class="panel"><h2>STUDENT NOTES LIBRARY</h2>
+   <p class="muted">Your personal notes. You can create, edit and delete these; your mentor can only view them.</p>
+   <input id="noteTitle" placeholder="Note title">
+   <textarea id="noteBody" placeholder="Write your notes here..."></textarea>
+   <button class="primary" onclick="saveStudentNote()">SAVE NOTE</button>
+   <div id="studentNotesList"></div>
+  </div>
+ </div>
+ <div id="mentorLibrary" class="student-tab hidden section">
+  <div class="panel"><h2>MENTOR LIBRARY</h2><p class="muted">Resources shared by your mentor. View-only access.</p><div id="studentMentorResources"></div></div>
+ </div>
+ <div id="aiLibrary" class="student-tab hidden section">
+  <div class="panel"><h2>AI LIBRARY</h2><p class="muted">AI-created study resources. Your customisation is kept separate from your mentor's version.</p>
+   <div id="aiLibraryBase"></div>
+   <label>MY CUSTOMISATION</label><textarea id="studentAICustom" placeholder="Add your own examples, explanations or revision notes..."></textarea>
+   <button class="primary" onclick="saveAICustom('student')">SAVE MY VERSION</button>
+   <p id="studentAIApproval" class="notice"></p>
+  </div>
+ </div>
  <div id="attendance" class="student-tab hidden section">
   <div class="panel">
    <h2>ATTENDANCE & DISCIPLINE REGISTER</h2>
@@ -264,6 +287,9 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button class="active" onclick="mentorTab('mentorOverview',this)">OVERVIEW</button>
   <button onclick="mentorTab('mentorPlan',this)">YEARLY PLANNER</button>
   <button onclick="mentorTab('mentorAI',this)">AI MENTOR</button>
+  <button onclick="mentorTab('mentorStudentNotes',this)">STUDENT NOTES</button>
+  <button onclick="mentorTab('mentorResources',this)">MY LIBRARY</button>
+  <button onclick="mentorTab('mentorAILibrary',this)">AI LIBRARY</button>
   <button onclick="mentorTab('mentorTasks',this)">INSTRUCTIONS</button>
  </div>
  <div id="mentorOverview" class="mentor-tab panel">
@@ -321,6 +347,24 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <p class="notice">AI service connection pending.</p>
  </div>
  <button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
+ <div id="mentorStudentNotes" class="mentor-tab panel hidden">
+  <h2>STUDENT NOTES · VIEW ONLY</h2><p class="muted">Review the student's notes. Editing is disabled for mentors.</p><div id="mentorStudentNotesList"></div>
+ </div>
+ <div id="mentorResources" class="mentor-tab panel hidden">
+  <h2>MENTOR LIBRARY MANAGER</h2><p class="muted">Add, edit or remove learning resources. Students can view these but cannot change them.</p>
+  <input id="mentorResourceTitle" placeholder="Resource title">
+  <textarea id="mentorResourceDescription" placeholder="Description, topic or resource link"></textarea>
+  <button class="primary" onclick="saveMentorResource()">ADD RESOURCE</button><div id="mentorResourceList"></div>
+ </div>
+ <div id="mentorAILibrary" class="mentor-tab panel hidden">
+  <h2>AI LIBRARY · MENTOR REVIEW</h2><p class="muted">Create the shared AI resource, add a separate mentor customisation and review the student's version.</p>
+  <label>AI RESOURCE / BASE CONTENT</label><textarea id="aiLibraryContent" placeholder="Paste or write the AI-generated study resource here..."></textarea>
+  <button class="secondary" onclick="saveAIBase()">SAVE BASE RESOURCE</button>
+  <label>MENTOR CUSTOMISATION</label><textarea id="mentorAICustom" placeholder="Add mentor explanations, examples or corrections..."></textarea>
+  <button class="primary" onclick="saveAICustom('mentor')">SAVE MENTOR VERSION</button>
+  <h3>STUDENT CUSTOMISATION · REVIEW</h3><div id="mentorStudentAIVersion" class="task muted">No student version submitted yet.</div>
+  <button class="primary" onclick="approveStudentAIVersion()">APPROVE STUDENT VERSION</button><p id="mentorAIReviewMessage" class="notice"></p>
+ </div>
  <div id="mentorTasks" class="mentor-tab panel hidden">
   <h2>ASSIGNMENTS & INSTRUCTIONS</h2>
   <textarea id="mentorInstruction" placeholder="Write instructions for your student"></textarea>
@@ -764,6 +808,38 @@ function publishYearlyPlan(){
  document.getElementById("plannerMessage").textContent =
   "Plan approved and saved on this device. Database publishing is not connected yet.";
 }
+
+const LIB_KEYS={notes:"oii_lib_student_notes",resources:"oii_lib_mentor_resources",base:"oii_lib_ai_base",studentAI:"oii_lib_ai_student",mentorAI:"oii_lib_ai_mentor",approval:"oii_lib_ai_approval"};
+function libRead(key,fallback){try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}catch{return fallback;}}
+function libWrite(key,value){localStorage.setItem(key,JSON.stringify(value));}
+function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function renderLibraryViews(){
+ const notes=libRead(LIB_KEYS.notes,[]),resources=libRead(LIB_KEYS.resources,[]);
+ const noteHTML=notes.length?notes.map((n,i)=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p><small class="muted">Personal student note</small></div>').join(""):'<p class="muted">No student notes have been added.</p>';
+ const mentorNotes=document.getElementById("mentorStudentNotesList");if(mentorNotes)mentorNotes.innerHTML=noteHTML;
+ const studentNotes=document.getElementById("studentNotesList");if(studentNotes)studentNotes.innerHTML=notes.map((n,i)=>'<div class="task"><h3>'+escapeHTML(n.title)+'</h3><p>'+escapeHTML(n.body).replace(/\n/g,"<br>")+'</p><button class="secondary" onclick="editStudentNote('+i+')">EDIT</button> <button class="ghost" onclick="deleteStudentNote('+i+')">DELETE</button></div>').join("")||'<p class="muted">No notes yet.</p>';
+ const resourceHTML=resources.map((r,i)=>'<div class="task"><h3>'+escapeHTML(r.title)+'</h3><p>'+escapeHTML(r.description).replace(/\n/g,"<br>")+'</p></div>').join("")||'<p class="muted">Your mentor has not shared any resources yet.</p>';
+ const studentResources=document.getElementById("studentMentorResources");if(studentResources)studentResources.innerHTML=resourceHTML;
+ const mentorResources=document.getElementById("mentorResourceList");if(mentorResources)mentorResources.innerHTML=resources.map((r,i)=>'<div class="task"><h3>'+escapeHTML(r.title)+'</h3><p>'+escapeHTML(r.description)+'</p><button class="secondary" onclick="editMentorResource('+i+')">EDIT</button> <button class="ghost" onclick="deleteMentorResource('+i+')">DELETE</button></div>').join("")||'<p class="muted">No resources added yet.</p>';
+ const base=document.getElementById("aiLibraryBase");if(base)base.innerHTML='<div class="task">'+(escapeHTML(libRead(LIB_KEYS.base,"No AI resource has been published yet.")).replace(/\n/g,"<br>"))+'</div>';
+ const studentCustom=libRead(LIB_KEYS.studentAI,"");const mentorCustom=libRead(LIB_KEYS.mentorAI,"");
+ const sc=document.getElementById("studentAICustom");if(sc&&document.activeElement!==sc)sc.value=studentCustom;
+ const mc=document.getElementById("mentorAICustom");if(mc&&document.activeElement!==mc)mc.value=mentorCustom;
+ const review=document.getElementById("mentorStudentAIVersion");if(review)review.textContent=studentCustom||"No student version submitted yet.";
+ const approval=document.getElementById("studentAIApproval");if(approval)approval.textContent=libRead(LIB_KEYS.approval,false)?"Mentor has approved the current student version.":"Your version is awaiting mentor review.";
+}
+let editingNoteIndex=-1,editingResourceIndex=-1;
+function saveStudentNote(){const title=document.getElementById("noteTitle").value.trim(),body=document.getElementById("noteBody").value.trim();if(!title||!body){alert("Enter a title and note content.");return;}const a=libRead(LIB_KEYS.notes,[]);if(editingNoteIndex>=0)a[editingNoteIndex]={title,body};else a.unshift({title,body});libWrite(LIB_KEYS.notes,a);editingNoteIndex=-1;document.getElementById("noteTitle").value="";document.getElementById("noteBody").value="";renderLibraryViews();}
+function editStudentNote(i){const n=libRead(LIB_KEYS.notes,[])[i];if(!n)return;editingNoteIndex=i;document.getElementById("noteTitle").value=n.title;document.getElementById("noteBody").value=n.body;document.getElementById("noteTitle").scrollIntoView({behavior:"smooth"});}
+function deleteStudentNote(i){const a=libRead(LIB_KEYS.notes,[]);a.splice(i,1);libWrite(LIB_KEYS.notes,a);renderLibraryViews();}
+function saveMentorResource(){const title=document.getElementById("mentorResourceTitle").value.trim(),description=document.getElementById("mentorResourceDescription").value.trim();if(!title||!description){alert("Enter a title and description.");return;}const a=libRead(LIB_KEYS.resources,[]);if(editingResourceIndex>=0)a[editingResourceIndex]={title,description};else a.unshift({title,description});libWrite(LIB_KEYS.resources,a);editingResourceIndex=-1;document.getElementById("mentorResourceTitle").value="";document.getElementById("mentorResourceDescription").value="";renderLibraryViews();}
+function editMentorResource(i){const r=libRead(LIB_KEYS.resources,[])[i];if(!r)return;editingResourceIndex=i;document.getElementById("mentorResourceTitle").value=r.title;document.getElementById("mentorResourceDescription").value=r.description;document.getElementById("mentorResourceTitle").scrollIntoView({behavior:"smooth"});}
+function deleteMentorResource(i){const a=libRead(LIB_KEYS.resources,[]);a.splice(i,1);libWrite(LIB_KEYS.resources,a);renderLibraryViews();}
+function saveAIBase(){const v=document.getElementById("aiLibraryContent").value.trim();if(!v){alert("Add the AI resource content first.");return;}libWrite(LIB_KEYS.base,v);renderLibraryViews();alert("AI Library base resource saved on this device.");}
+function saveAICustom(role){const id=role==="student"?"studentAICustom":"mentorAICustom";const v=document.getElementById(id).value.trim();libWrite(role==="student"?LIB_KEYS.studentAI:LIB_KEYS.mentorAI,v);if(role==="student")libWrite(LIB_KEYS.approval,false);renderLibraryViews();alert("Your separate customisation has been saved.");}
+function approveStudentAIVersion(){if(!libRead(LIB_KEYS.studentAI,"")){document.getElementById("mentorAIReviewMessage").textContent="There is no student version to approve.";return;}libWrite(LIB_KEYS.approval,true);renderLibraryViews();document.getElementById("mentorAIReviewMessage").textContent="Student version marked as approved on this device.";}
+
+document.addEventListener('DOMContentLoaded',renderLibraryViews);
 </script>
 </body>
 </html>
