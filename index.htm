@@ -526,37 +526,10 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 
  <button class="primary wide" onclick="publishYearlyPlan()">APPROVE & PUBLISH PLAN</button>
 </div>
- <div id="mentorAI" class="mentor-tab panel hidden">
-  <h2>AI MENTOR ASSISTANT</h2>
-  <p class="muted">Plan assignments, review progress and prepare study schedules.</p>
-  <div class="ai-workspace">
-   <aside c <div id="mentorAI" class="mentor-tab panel hidden ai-fullscreen"><div class="ai-screen-panel"><div class="ai-workspace">
+ <div id="mentorAI" class="mentor-tab panel hidden ai-fullscreen"><div class="ai-screen-panel"><div class="ai-workspace">
 <aside class="ai-chat-sidebar"><div class="ai-sidebar-brand">OPERATION IIT <span>MENTOR AI</span></div><button type="button" class="secondary wide ai-new-chat" onclick="startNewAIChat('mentor')">＋ New chat</button><div class="ai-chat-list-label">YOUR CHATS</div><div id="mentorAIChatList" class="ai-chat-list"></div></aside>
-<main class="ai-chat-main"><div class="ai-chat-topline"><strong>Mentor AI</strong><span>Teaching and planning assistant</span></div><div id="mentorAIChat" class="ai-chat-thread" aria-live="polite"></div><div class="ai-composer-area"><div class="photo-preview" id="mentorAIQuestionPhotoPreview"></div><div class="ai-composer-wrap"><label class="ai-icon-button" title="Attach a photo" aria-label="Attach a photo">＋<input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'mentorAIQuestion')" aria-label="Choose or take a photo"></label><textarea id="mentorAIQuestion" class="ai-chat-composer" placeholder="Message Mentor AI" rows="1"></textarea><button type="button" class="ai-icon-button" onclick="startDictation('mentorAIQuestion')" aria-label="Use microphone" title="Use microphone">🎙</button><button type="button" class="primary ai-send-button" onclick="mentorNotice()" aria-label="Send message" title="Send message">↑</button></div><p class="ai-chat-hint"><span id="mentorAIQuestionVoiceStatus">Microphone ready</span> · Enter to send · Shift + Enter for a new line</p></div><div id="mentorAIMessage" class="hidden" aria-live="polite"></div></main></div><div class="ai-loading-screen hidden" id="mentorAILoading"><div class="ai-spinner"></div><strong>Preparing your mentor space</strong><span>Loading your chats…</span><span>Starting the AI engine…</span></div></div><div class="hidden">
-s"></textarea>
-   <button class="secondary wide" onclick="generateStudyTask('revision','mentor')">CREATE REVISION SHEET</button>
-   <button class="primary wide" onclick="generateStudyTask('test','mentor')">CREATE TEST + MARKING SCHEME</button>
-   <div id="mentorStudyTaskOutput" class="notice ai-response" aria-live="polite">Generated teaching material appears here.</div>
-   <div id="mentorStudyPublishActions" class="task hidden">
-    <strong>Where should this material be published?</strong>
-    <p class="small">Student Library publishes to the selected student. Mentor Library saves a mentor-owned resource that the student can view.</p>
-    <button class="primary wide" onclick="publishGeneratedStudyMaterial('student')">UPLOAD TO STUDENT LIBRARY</button>
-    <button class="secondary wide" onclick="publishGeneratedStudyMaterial('mentor')">UPLOAD TO MENTOR LIBRARY</button>
-    <p id="mentorStudyPublishStatus" class="notice" aria-live="polite"></p>
-   </div>
-  </div>
-  <div class="task">
-   <h3>STUDY IMAGES</h3>
-   <p class="muted">Create a visual for a lesson or revision resource. Verify labels and scientific details before assigning it.</p>
-   <textarea id="mentorImagePrompt" placeholder="Describe the educational illustration you need..."></textarea>
-   <button class="secondary wide" onclick="generateAcademicImage('mentor')">GENERATE TEACHING IMAGE</button>
-   <p id="mentorImageStatus" class="notice" aria-live="polite">Image generation is being prepared.</p>
-   <div id="mentorImageResult" class="study-image-result"></div>
-
-   
-  </div>
- </div>
- <button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
+<main class="ai-chat-main"><div class="ai-chat-topline"><strong>Mentor AI</strong><span>Teaching and planning assistant</span></div><div id="mentorAIChat" class="ai-chat-thread" aria-live="polite"></div><div class="ai-composer-area"><div class="photo-preview" id="mentorAIQuestionPhotoPreview"></div><div class="ai-composer-wrap"><label class="ai-icon-button" title="Attach a photo" aria-label="Attach a photo">＋<input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'mentorAIQuestion')" aria-label="Choose or take a photo"></label><textarea id="mentorAIQuestion" class="ai-chat-composer" placeholder="Message Mentor AI" rows="1"></textarea><button type="button" class="ai-icon-button" onclick="startDictation('mentorAIQuestion')" aria-label="Use microphone" title="Use microphone">🎙</button><button type="button" class="primary ai-send-button" onclick="mentorNotice()" aria-label="Send message" title="Send message">↑</button></div><p class="ai-chat-hint"><span id="mentorAIQuestionVoiceStatus">Microphone ready</span> · Enter to send · Shift + Enter for a new line</p></div><div id="mentorAIMessage" class="hidden" aria-live="polite"></div></main></div><div class="ai-loading-screen hidden" id="mentorAILoading"><div class="ai-spinner"></div><strong>Preparing your mentor space</strong><span>Loading your chats…</span><span>Starting the AI engine…</span></div></div></div>
+<button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
 
  <div id="mentorDiagramStudio" class="mentor-tab hidden section">
   <div class="panel">
@@ -833,6 +806,7 @@ function studentTab(id,button){
  document.getElementById(id).classList.remove("hidden");
  document.querySelectorAll("#studentDashboard .nav button").forEach(x=>x.classList.remove("active"));
  if(button)button.classList.add("active");
+ if(id==="studyai")openAIWorkspace("student");
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
