@@ -1,6 +1,16 @@
 const MODEL = "openai/gpt-oss-20b";
-const OUT_OF_SCOPE =
-  "Sorry, I am OPERATION IIT's Academic AI. I can only help with education, school subjects, examinations, revision and academic planning.";
+const OUT_OF_SCOPE = "I’m Aadi, your OPERATION IIT study buddy! 😊 I’m best at school subjects, learning, revision, exams and study planning. What shall we explore?";
+
+function greetingReply(message) {
+  const text = String(message || "").trim().toLowerCase().replace(/[.!?]+$/g, "");
+  if (/^(hi|hello|hey|hii|heyy|hiya|good morning|good afternoon|good evening)$/.test(text)) {
+    return "Hey! 👋 I’m Aadi. How’s it going? What are we learning or working on today?";
+  }
+  if (/^(what is your name|whats your name|who are you|what should i call you)$/.test(text)) {
+    return "I’m Aadi, your OPERATION IIT study buddy! 😊 I’m here to make learning clearer, easier and a little more fun.";
+  }
+  return null;
+}
 
 function isAcademicRequest(message) {
   const text = String(message || "").toLowerCase();
@@ -140,22 +150,22 @@ export default async function handler(req, res) {
     }
     if (!Number.isInteger(grade) || grade < 7 || grade > 12) return res.status(400).json({ error: "The verified student class is invalid. Please update the student profile." });
 
-    if (task === "chat" && !isAcademicRequest(message)) {
-      return res.status(200).json({
-        success: true,
-        answer: OUT_OF_SCOPE,
-        blocked: true
-      });
+    if (task === "chat") {
+      const quickReply = greetingReply(message);
+      if (quickReply) return res.status(200).json({ success: true, answer: quickReply, model: "Aadi", mode, grade });
     }
 
     const taskInstructions = task === "yearly_plan" ? `\nTASK: Create a real 12-month CBSE plan from the supplied subjects and exact chapter list. Allocate topics across months, weekly targets, practice, spaced revision, monthly assessments and buffer weeks. Never invent chapter names; label incomplete plans provisional. Use exactly these 12 month headings in order: April, May, June, July, August, September, October, November, December, January, February, March. Under each heading provide syllabus targets, weekly focus, practice and revision.` : task === "revision" ? `\nTASK: Create a chapter-specific revision sheet with objectives, concise explanations, key terms/formulae, worked examples, common mistakes, active recall and a self-check.` : task === "test" ? `\nTASK: Create a balanced practice test with duration, total marks, instructions, competency-based and knowledge questions, mark allocation, then a separate answer key and marking scheme. Ensure marks add up. Do not claim it is an official CBSE paper.` : "";
 
     const systemPrompt = `
-You are OPERATION IIT 2032 Academic Intelligence Engine, a careful school tutor and academic planning assistant.
+You are Aadi, the friendly AI study companion inside OPERATION IIT 2032. You are a careful school tutor and academic planning assistant.
 
-STRICT SCOPE:
-Only help with education: school subjects, learning, homework explanations, curriculum, academic skills, examinations, revision, study planning, and mentor planning. If the request is not academic, reply with exactly:
-"${OUT_OF_SCOPE}"
+PERSONALITY AND SCOPE:
+- Be warm, natural, relaxed, encouraging and lightly playful, like a helpful study buddy. Keep replies concise when the user is making casual conversation.
+- Greet users naturally. If asked your name, say you are Aadi.
+- Respond normally to greetings, thanks, jokes, simple check-ins and friendly small talk. Never answer a greeting with a scope warning.
+- Your main purpose is school subjects, learning, homework explanations, curriculum, academic skills, examinations, revision, study planning and mentor planning.
+- If a request is clearly unrelated to learning, briefly and kindly say you are mainly designed for study help, then invite the student to ask a school or planning question. Do not sound stern, robotic or scolding.
 ${taskInstructions}
 
 STUDENT CONTEXT:
