@@ -165,6 +165,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button onclick="studentTab('syllabus',this)">SYLLABUS</button>
   <button onclick="studentTab('planner',this)">YEARLY PLAN</button>
   <button onclick="studentTab('studyai',this)">AI STUDY</button>
+  <button onclick="studentTab('studentDiagramStudio',this)">DIAGRAM STUDIO</button>
   <button onclick="studentTab('materials',this)">LIBRARY</button>
   <button onclick="studentTab('studentNotes',this)">MY NOTES</button>
   <button onclick="studentTab('mentorLibrary',this)">MENTOR LIBRARY</button>
@@ -247,9 +248,18 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
     <p id="studentImageStatus" class="notice" aria-live="polite">Image generation is being prepared.</p>
     <div id="studentImageResult" class="study-image-result"></div>
 
-   <div class="diagram-lab task">
-    <h3>BUILT-IN DIAGRAM STUDIO · NO API KEY</h3>
-    <p class="muted">Create clean, editable study diagrams directly in this browser. Add the exact steps or labels from your textbook.</p>
+   
+   </div>
+  </div>
+ </div>
+
+
+ <div id="studentDiagramStudio" class="student-tab hidden section">
+  <div class="panel">
+   <div class="eyebrow">VISUAL LEARNING WORKSPACE</div>
+   <h2>DIAGRAM STUDIO</h2>
+   <p class="muted">Build a study diagram using labels from your lesson. Review the order and facts before saving.</p>
+   <div class="diagram-lab">
     <label for="studentDiagramTitle">Diagram title</label>
     <input id="studentDiagramTitle" value="Water cycle" maxlength="90" placeholder="e.g. Water cycle">
     <label for="studentDiagramType">Diagram layout</label>
@@ -257,10 +267,9 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
     <label for="studentDiagramLabels">Labels in order (separate with commas)</label>
     <textarea id="studentDiagramLabels" placeholder="Example: Evaporation, Condensation, Precipitation, Collection">Evaporation, Condensation, Precipitation, Collection</textarea>
     <button class="primary wide" onclick="buildStudyDiagram('student')">BUILD DIAGRAM</button>
-    <p id="studentDiagramStatus" class="notice" aria-live="polite">Ready. This engine uses local SVG; no API credentials required.</p>
+    <p id="studentDiagramStatus" class="notice" aria-live="polite">Ready. This engine runs locally and requires no API credentials.</p>
     <div id="studentDiagramOutput" class="diagram-output" aria-label="Generated study diagram"></div>
     <div class="input-tools"><button type="button" class="secondary tool-button" onclick="downloadStudyDiagram('student','svg')">DOWNLOAD SVG</button><button type="button" class="secondary tool-button" onclick="downloadStudyDiagram('student','png')">DOWNLOAD PNG</button></div>
-   </div>
    </div>
   </div>
  </div>
@@ -352,6 +361,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button class="active" onclick="mentorTab('mentorOverview',this)">OVERVIEW</button>
   <button onclick="mentorTab('mentorPlan',this)">YEARLY PLANNER</button>
   <button onclick="mentorTab('mentorAI',this)">AI MENTOR</button>
+  <button onclick="mentorTab('mentorDiagramStudio',this)">DIAGRAM STUDIO</button>
   <button onclick="mentorTab('mentorStudentNotes',this)">STUDENT NOTES</button>
   <button onclick="mentorTab('mentorResources',this)">MY LIBRARY</button>
   <button onclick="mentorTab('mentorAILibrary',this)">AI LIBRARY</button>
@@ -436,9 +446,17 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
    <p id="mentorImageStatus" class="notice" aria-live="polite">Image generation is being prepared.</p>
    <div id="mentorImageResult" class="study-image-result"></div>
 
-   <div class="diagram-lab task">
-    <h3>BUILT-IN DIAGRAM STUDIO · NO API KEY</h3>
-    <p class="muted">Create clean, editable study diagrams directly in this browser. Add the exact steps or labels from your textbook.</p>
+   
+  </div>
+ </div>
+ <button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
+
+ <div id="mentorDiagramStudio" class="mentor-tab hidden section">
+  <div class="panel">
+   <div class="eyebrow">VISUAL LEARNING WORKSPACE</div>
+   <h2>DIAGRAM STUDIO</h2>
+   <p class="muted">Create a visual aid for teaching or revision. Check every label before sharing it with a student.</p>
+   <div class="diagram-lab">
     <label for="mentorDiagramTitle">Diagram title</label>
     <input id="mentorDiagramTitle" value="Revision process" maxlength="90" placeholder="e.g. Water cycle">
     <label for="mentorDiagramType">Diagram layout</label>
@@ -446,13 +464,13 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
     <label for="mentorDiagramLabels">Labels in order (separate with commas)</label>
     <textarea id="mentorDiagramLabels" placeholder="Example: Evaporation, Condensation, Precipitation, Collection">Evaporation, Condensation, Precipitation, Collection</textarea>
     <button class="primary wide" onclick="buildStudyDiagram('mentor')">BUILD DIAGRAM</button>
-    <p id="mentorDiagramStatus" class="notice" aria-live="polite">Ready. This engine uses local SVG; no API credentials required.</p>
+    <p id="mentorDiagramStatus" class="notice" aria-live="polite">Ready. This engine runs locally and requires no API credentials.</p>
     <div id="mentorDiagramOutput" class="diagram-output" aria-label="Generated study diagram"></div>
     <div class="input-tools"><button type="button" class="secondary tool-button" onclick="downloadStudyDiagram('mentor','svg')">DOWNLOAD SVG</button><button type="button" class="secondary tool-button" onclick="downloadStudyDiagram('mentor','png')">DOWNLOAD PNG</button></div>
    </div>
   </div>
  </div>
- <button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
+
  <div id="mentorStudentNotes" class="mentor-tab panel hidden">
   <h2>STUDENT NOTES · VIEW ONLY</h2><p class="muted">Review the student's notes. Editing is disabled for mentors.</p><div id="mentorStudentNotesList"></div>
  </div>
