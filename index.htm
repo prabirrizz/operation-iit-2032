@@ -293,7 +293,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
    <textarea id="noteBody" placeholder="Write your notes here..."></textarea>
 
 <div class="input-tools">
- <input id="noteBodyPhotoInput" type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'noteBody')">
+ <input id="noteBodyPhotoInput" type="file" accept="image/*" capture="environment" class="photo-input" onchange="loadNotePhoto(event,'student')">
  <button type="button" class="secondary tool-button" onclick="document.getElementById('noteBodyPhotoInput').click()">📷 TAKE / ADD PHOTO</button>
 </div>
 <div class="photo-preview" id="noteBodyPhotoPreview"></div>
