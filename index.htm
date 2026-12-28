@@ -404,11 +404,13 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <h2>MENTOR ACCESS</h2>
  <p class="muted">MENTOR / INSTRUCTOR ACCESS</p>
  <p class="muted">Enter the main Student Access Code shared by one of your students. Verify your email to activate mentor access.</p>
+ <input type="hidden" id="mentorLoginMode" value="false">
  <input id="mentorAccessCode" maxlength="16" placeholder="16-character Student Access Code" autocomplete="off">
  <input id="mentorEmail" type="email" placeholder="Your mentor email address" autocomplete="email">
  <label><input id="mentorRememberMe" type="checkbox"> Remember this mentor on this device</label>
- <button class="primary wide" onclick="startMentorVerification()">VERIFY STUDENT & SEND OTP</button>
+ <button id="mentorStartButton" class="primary wide" onclick="startMentorVerification()">VERIFY STUDENT & SEND OTP</button>
  <p id="mentorMessage" class="notice">A one-time email verification code will be sent after the student code is checked.</p>
+ <button id="mentorModeSwitch" class="secondary wide" onclick="setMentorAccessMode(true)">ALREADY HAVE A MENTOR ACCOUNT? SIGN IN</button>
  <button class="ghost wide" onclick="show('home')">BACK</button>
 </section>
 
@@ -895,21 +897,19 @@ function escapeAcademicHTML(value){
 function formatAcademicReply(value){
  let plain=String(value||"").trim();
  if((plain.startsWith('"')&&plain.endsWith('"'))||(plain.startsWith("'")&&plain.endsWith("'")))plain=plain.slice(1,-1).trim();
- plain=plain.replace(/\x60{3}[a-zA-Z0-9_-]*\s*/g,"").replace(/\x60{3}/g,"").replace(/^\s*(?:markdown|md)\s*\n/i,"");
- const lines=escapeAcademicHTML(plain).replace(/\r\n?/g,"\n").split("\n");
+ plain=plain.replace(/\\x60{3}[a-zA-Z0-9_-]*\\s*/g,"").replace(/\\x60{3}/g,"").replace(/^\\s*(?:markdown|md)\\s*\\n/i,"");
+ plain=plain.replace(/([^\\n])\\s+(?=(?:[-*•])\\s+)/g,"$1\\n").replace(/([^\\n])\\s+(?=\\d+[.)]\\s+)/g,"$1\\n");
+ const lines=escapeAcademicHTML(plain).replace(/\\r\\n?/g,"\\n").split("\\n");
  const blocks=[];let paragraph=[],list=[],listType="";
  const flushParagraph=()=>{if(paragraph.length){blocks.push("<p>"+paragraph.join(" ")+"</p>");paragraph=[];}};
  const flushList=()=>{if(list.length){blocks.push("<"+listType+">"+list.map(item=>"<li>"+item+"</li>").join("")+"</"+listType+">");list=[];listType="";}};
  for(let line of lines){
   line=line.trim();if(!line){flushParagraph();flushList();continue;}
-  const heading=line.match(/^#{1,4}\s+(.+)$/);
+  const heading=line.match(/^#{1,4}\\s+(.+)$/);
   if(heading){flushParagraph();flushList();blocks.push("<h3>"+heading[1]+"</h3>");continue;}
-  const bullet=line.match(/^(?:[-*•])\s+(.+)$/),numbered=line.match(/^\d+[.)]\s+(.+)$/);
-  if(bullet||numbered){
-   flushParagraph();const type=bullet?"ul":"ol";if(listType&&listType!==type)flushList();
-   listType=type;list.push((bullet?bullet[1]:numbered[1]).replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>"));continue;
-  }
-  flushList();line=line.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/\*(.*?)\*/g,"<em>$1</em>");paragraph.push(line);
+  const bullet=line.match(/^(?:[-*•])\\s+(.+)$/),numbered=line.match(/^\\d+[.)]\\s+(.+)$/);
+  if(bullet||numbered){flushParagraph();const type=bullet?"ul":"ol";if(listType&&listType!==type)flushList();listType=type;list.push((bullet?bullet[1]:numbered[1]).replace(/\\*\\*(.*?)\\*\\*/g,"<strong>$1</strong>"));continue;}
+  flushList();line=line.replace(/\\*\\*(.*?)\\*\\*/g,"<strong>$1</strong>").replace(/\\*(.*?)\\*/g,"<em>$1</em>");paragraph.push(line);
  }
  flushParagraph();flushList();return blocks.join("");
 }
@@ -933,7 +933,8 @@ async function askAcademicAI(message,mode,outputId){
     message:message.trim(),
     grade,
     subject:mode==="mentor"?"Academic planning":"General",
-    stream:grade>=11?(localStorage.getItem("student_stream")||"Not selected"):"",
+    stream:grade>=11?(localStorage.getItem("student_stream")||sessionStorage.getItem("student_stream")||"Not selected"):"",
+    student_id:mode==="mentor"?(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")):"",
     mode
    })
   });
@@ -1066,14 +1067,21 @@ async function mentorAccessClick(){
  show("mentor");
 }
 
+function setMentorAccessMode(login){
+ document.getElementById("mentorLoginMode").value=login?"true":"false";
+ document.getElementById("mentorStartButton").textContent=login?"SIGN IN & SEND OTP":"VERIFY STUDENT & SEND OTP";
+ document.getElementById("mentorModeSwitch").textContent=login?"NEW MENTOR? CREATE AN ACCOUNT":"ALREADY HAVE A MENTOR ACCOUNT? SIGN IN";
+ document.getElementById("mentorMessage").textContent=login?"Enter your existing mentor email and the student's access code to sign in.":"A one-time email verification code will be sent after the student code is checked.";
+}
 async function startMentorVerification(){
  const code=document.getElementById("mentorAccessCode").value.trim().toUpperCase();
  const email=document.getElementById("mentorEmail").value.trim().toLowerCase();
+ const login=document.getElementById("mentorLoginMode").value==="true";
  const out=document.getElementById("mentorMessage");
- if(!/^[A-F0-9]{16}$/.test(code)||!email){out.textContent="Enter the 16-character Student Access Code and your email.";return;}
- out.textContent="Checking student code and sending OTP...";
+ if(!/^[A-F0-9]{16}$/.test(code)||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){out.textContent="Enter a valid 16-character Student Access Code and mentor email.";return;}
+ out.textContent=login?"Checking mentor account and sending sign-in code...":"Checking student code and sending verification code...";
  try{
-  const r=await fetch("/api/mentor-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_access_code:code,email})});
+  const r=await fetch("/api/mentor-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_access_code:code,email,login})});
   const d=await r.json();
   if(!r.ok)throw new Error(d.error||"Could not send mentor OTP.");
   sessionStorage.setItem("pending_mentor_code",code);
