@@ -101,7 +101,7 @@ export default async function handler(req, res) {
       return res.status(413).json({ error: "Workspace is too large. Reduce attached image sizes and try again." });
     }
 
-    const studentKeys = new Set(["notes", "studentAI"]);
+    const studentKeys = new Set(["notes", "studentAI", "checklist", "attendance"]);
     const mentorKeys = new Set(["notes", "mentorNotes", "resources", "base", "mentorAI", "approval", "yearlyPlan"]);
     const allowed = role === "student" ? studentKeys : mentorKeys;
     const nextData = { ...currentData };
@@ -138,6 +138,20 @@ export default async function handler(req, res) {
             photo: String(item?.photo || "").slice(0, 2800000)
           }));
         }
+      } else if (key === "checklist" || key === "attendance") {
+        if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length > 500) {
+          return res.status(400).json({ error: "Student progress data has an invalid format." });
+        }
+        const clean = {};
+        for (const [storageKey, storedValue] of Object.entries(value)) {
+          const validKey = key === "checklist"
+            ? /^oii_(7|8|9|10|11|12)_[A-Za-z ]+_[A-Za-z -]+$/.test(storageKey)
+            : /^oii_attendance_\\d{4}-\\d{2}-\\d{2}$/.test(storageKey);
+          if (validKey && (storedValue === "1" || storedValue === "0" || storedValue === 1 || storedValue === 0 || storedValue === true || storedValue === false)) {
+            clean[storageKey] = String(storedValue) === "1" || storedValue === 1 || storedValue === true ? "1" : "0";
+          }
+        }
+        nextData[key] = clean;
       } else if (key === "base") {
         nextData.base = String(value || "").slice(0, 50000);
       } else if (key === "studentAI" || key === "mentorAI") {
