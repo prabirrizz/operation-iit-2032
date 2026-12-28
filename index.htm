@@ -145,6 +145,38 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 .ai-fullscreen .ai-send-button{width:42px;height:42px;min-width:42px;font-size:22px}.ai-fullscreen .ai-chat-hint{margin:8px 0 0;font-size:10px}.ai-fullscreen .photo-preview img{max-height:120px;margin:6px 0}
 .ai-loading-screen{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);color:var(--muted);font-size:13px}.ai-loading-screen strong{color:var(--text);font-size:16px;margin:8px 0}.ai-spinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:aiSpin .8s linear infinite}@keyframes aiSpin{to{transform:rotate(360deg)}}
 @media(max-width:760px){.ai-fullscreen{inset:64px 0 0!important;height:calc(100dvh - 64px)!important}.ai-fullscreen .ai-workspace{grid-template-columns:1fr;grid-template-rows:112px minmax(0,1fr)}.ai-fullscreen .ai-chat-sidebar{height:112px;min-height:0;padding:7px 10px;border-right:0;border-bottom:1px solid var(--border)}.ai-sidebar-brand{display:none}.ai-fullscreen .ai-new-chat{width:auto;margin:0 0 4px;padding:7px 10px}.ai-chat-list-label{display:none}.ai-fullscreen .ai-chat-list{flex-direction:row;overflow-x:auto}.ai-fullscreen .ai-chat-list-item{min-width:145px;width:145px}.ai-fullscreen .ai-chat-main{padding:0 10px 10px}.ai-chat-topline{height:42px;flex-basis:42px}.ai-fullscreen .ai-chat-thread{padding:12px 2px}.ai-fullscreen .ai-chat-bubble{max-width:96%;font-size:14px}.ai-fullscreen .ai-composer-wrap{gap:3px;padding:6px}.ai-icon-button{width:34px;flex-basis:34px}}
+
+/* AI workspace polish — keeps the existing OPERATION IIT theme */
+.ai-fullscreen .ai-chat-sidebar{display:flex;flex-direction:column;gap:0}
+.ai-fullscreen .ai-sidebar-brand{line-height:1.5}
+.ai-fullscreen .ai-new-chat{min-height:44px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-weight:700}
+.ai-fullscreen .ai-new-chat:hover{border-color:var(--gold);background:var(--panel)}
+.ai-fullscreen .ai-chat-list{overflow-y:auto;min-height:0;padding:2px 0 12px}
+.ai-fullscreen .ai-chat-list-item{border-radius:10px;min-height:42px;color:var(--text);transition:background .15s ease,border-color .15s ease}
+.ai-fullscreen .ai-chat-list-item.active{border-color:var(--border);box-shadow:inset 3px 0 0 var(--gold)}
+.ai-fullscreen .ai-chat-topline{position:relative;z-index:1;background:var(--bg)}
+.ai-fullscreen .ai-chat-thread{scroll-behavior:smooth;overscroll-behavior:contain}
+.ai-fullscreen .ai-chat-row.user .ai-chat-bubble{border-radius:18px 18px 5px 18px}
+.ai-fullscreen .ai-chat-row.assistant .ai-chat-bubble{border-radius:18px 18px 18px 5px}
+.ai-fullscreen .ai-composer-wrap:focus-within{border-color:var(--gold);box-shadow:0 0 0 2px #d7bd7822,0 8px 28px #0003}
+.ai-fullscreen .ai-icon-button{transition:background .15s ease,color .15s ease}
+.ai-fullscreen .ai-icon-button:hover{color:var(--gold)}
+.ai-loading-screen{backdrop-filter:blur(5px)}
+.ai-loading-screen strong{letter-spacing:.2px}
+.ai-loading-screen span{line-height:1.5}
+@media(max-width:760px){
+ .ai-fullscreen{inset:64px 0 0!important;height:calc(100dvh - 64px)!important}
+ .ai-fullscreen .ai-workspace{grid-template-rows:148px minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+ .ai-fullscreen .ai-chat-sidebar{height:148px;padding:8px 12px;border-right:0;border-bottom:1px solid var(--border)}
+ .ai-fullscreen .ai-sidebar-brand{padding:2px 7px 7px}
+ .ai-fullscreen .ai-new-chat{min-height:36px;margin:0 0 4px}
+ .ai-fullscreen .ai-chat-list-label{padding:5px 7px}
+ .ai-fullscreen .ai-chat-list{flex-direction:row;overflow-x:auto;overflow-y:hidden}
+ .ai-fullscreen .ai-chat-list-item{min-width:145px;width:145px}
+ .ai-fullscreen .ai-chat-main{padding:0 12px 10px}
+ .ai-fullscreen .ai-chat-thread{padding:14px 2px}
+}
+
 </style>
 </head>
 <body>
@@ -303,7 +335,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 
  <div id="studyai" class="student-tab hidden section ai-fullscreen"><div class="panel ai-screen-panel"><div class="ai-workspace">
 <aside class="ai-chat-sidebar"><div class="ai-sidebar-brand">OPERATION IIT <span>STUDY AI</span></div><button type="button" class="secondary wide ai-new-chat" onclick="startNewAIChat('student')">＋ New chat</button><div class="ai-chat-list-label">YOUR CHATS</div><div id="studentAIChatList" class="ai-chat-list"></div></aside>
-<div class="ai-chat-main"><div class="ai-chat-topline"><strong>Study AI</strong><span>Academic learning assistant</span></div><div id="studentAIChat" class="ai-chat-thread" aria-live="polite"></div><div class="ai-composer-area"><div class="photo-preview" id="aiQuestionPhotoPreview"></div><div class="ai-composer-wrap"><label class="ai-icon-button" title="Attach a photo" aria-label="Attach a photo">＋<input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'aiQuestion')" aria-label="Choose or take a photo"></label><textarea id="aiQuestion" class="ai-chat-composer" placeholder="Message Study AI" rows="1"></textarea><button type="button" class="ai-icon-button" onclick="startDictation('aiQuestion')" aria-label="Use microphone" title="Use microphone">🎙</button><button type="button" class="primary ai-send-button" onclick="aiNotice()" aria-label="Send message" title="Send message">↑</button></div><p class="ai-chat-hint"><span id="aiQuestionVoiceStatus">Microphone ready</span> · Enter to send · Shift + Enter for a new line</p></div><div id="aiMessage" class="hidden" aria-live="polite"></div></div></div><div class="ai-loading-screen hidden" id="studentAILoading"><div class="ai-spinner"></div><strong>Preparing your study space</strong><span>Loading your chats…</span><span>Starting the AI engine…</span></div></div></div>
+<div class="ai-chat-main"><div class="ai-chat-topline"><strong>Study AI</strong><span>Academic learning assistant</span></div><div id="studentAIChat" class="ai-chat-thread" aria-live="polite"></div><div class="ai-composer-area"><div class="photo-preview" id="aiQuestionPhotoPreview"></div><div class="ai-composer-wrap"><label class="ai-icon-button" title="Attach a photo" aria-label="Attach a photo">＋<input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'aiQuestion')" aria-label="Choose or take a photo"></label><textarea id="aiQuestion" class="ai-chat-composer" placeholder="Message Study AI" rows="1"></textarea><button type="button" class="ai-icon-button" onclick="startDictation('aiQuestion')" aria-label="Use microphone" title="Use microphone">🎙</button><button type="button" class="primary ai-send-button" onclick="aiNotice()" aria-label="Send message" title="Send message">↑</button></div><p class="ai-chat-hint"><span id="aiQuestionVoiceStatus">Microphone ready</span> · Enter to send · Shift + Enter for a new line</p></div><div id="aiMessage" class="hidden" aria-live="polite"></div></div></div><div class="ai-loading-screen hidden" id="studentAILoading" role="status" aria-live="polite"><div class="ai-spinner"></div><strong>Getting your workspace ready</strong><span>Loading your chats</span><span>Starting the AI engine</span></div></div></div>
 
  <div id="studentGenerator" class="student-tab hidden section">
   <div class="panel">
@@ -528,7 +560,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
 </div>
  <div id="mentorAI" class="mentor-tab panel hidden ai-fullscreen"><div class="ai-screen-panel"><div class="ai-workspace">
 <aside class="ai-chat-sidebar"><div class="ai-sidebar-brand">OPERATION IIT <span>MENTOR AI</span></div><button type="button" class="secondary wide ai-new-chat" onclick="startNewAIChat('mentor')">＋ New chat</button><div class="ai-chat-list-label">YOUR CHATS</div><div id="mentorAIChatList" class="ai-chat-list"></div></aside>
-<div class="ai-chat-main"><div class="ai-chat-topline"><strong>Mentor AI</strong><span>Teaching and planning assistant</span></div><div id="mentorAIChat" class="ai-chat-thread" aria-live="polite"></div><div class="ai-composer-area"><div class="photo-preview" id="mentorAIQuestionPhotoPreview"></div><div class="ai-composer-wrap"><label class="ai-icon-button" title="Attach a photo" aria-label="Attach a photo">＋<input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'mentorAIQuestion')" aria-label="Choose or take a photo"></label><textarea id="mentorAIQuestion" class="ai-chat-composer" placeholder="Message Mentor AI" rows="1"></textarea><button type="button" class="ai-icon-button" onclick="startDictation('mentorAIQuestion')" aria-label="Use microphone" title="Use microphone">🎙</button><button type="button" class="primary ai-send-button" onclick="mentorNotice()" aria-label="Send message" title="Send message">↑</button></div><p class="ai-chat-hint"><span id="mentorAIQuestionVoiceStatus">Microphone ready</span> · Enter to send · Shift + Enter for a new line</p></div><div id="mentorAIMessage" class="hidden" aria-live="polite"></div></div></div><div class="ai-loading-screen hidden" id="mentorAILoading"><div class="ai-spinner"></div><strong>Preparing your mentor space</strong><span>Loading your chats…</span><span>Starting the AI engine…</span></div></div></div>
+<div class="ai-chat-main"><div class="ai-chat-topline"><strong>Mentor AI</strong><span>Teaching and planning assistant</span></div><div id="mentorAIChat" class="ai-chat-thread" aria-live="polite"></div><div class="ai-composer-area"><div class="photo-preview" id="mentorAIQuestionPhotoPreview"></div><div class="ai-composer-wrap"><label class="ai-icon-button" title="Attach a photo" aria-label="Attach a photo">＋<input type="file" accept="image/*" capture="environment" class="photo-input" onchange="handlePlannerPhoto(event,'mentorAIQuestion')" aria-label="Choose or take a photo"></label><textarea id="mentorAIQuestion" class="ai-chat-composer" placeholder="Message Mentor AI" rows="1"></textarea><button type="button" class="ai-icon-button" onclick="startDictation('mentorAIQuestion')" aria-label="Use microphone" title="Use microphone">🎙</button><button type="button" class="primary ai-send-button" onclick="mentorNotice()" aria-label="Send message" title="Send message">↑</button></div><p class="ai-chat-hint"><span id="mentorAIQuestionVoiceStatus">Microphone ready</span> · Enter to send · Shift + Enter for a new line</p></div><div id="mentorAIMessage" class="hidden" aria-live="polite"></div></div></div><div class="ai-loading-screen hidden" id="mentorAILoading" role="status" aria-live="polite"><div class="ai-spinner"></div><strong>Getting your workspace ready</strong><span>Loading your chats</span><span>Starting the AI engine</span></div></div></div>
 <button class="ghost wide" onclick="mentorLogout()">MENTOR LOG OUT</button>
 
  <div id="mentorDiagramStudio" class="mentor-tab hidden section">
