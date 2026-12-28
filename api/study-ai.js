@@ -74,7 +74,7 @@ export default async function handler(req, res) {
 
     const body = req.body || {};
     const message = String(body.message || "").trim();
-    const grade = Number(body.grade);
+    let grade = Number(body.grade);
     const subject = String(body.subject || "General").trim().slice(0, 80);
     const stream = String(body.stream || "").trim().slice(0, 80);
     const mode = body.mode === "mentor" ? "mentor" : "student";
