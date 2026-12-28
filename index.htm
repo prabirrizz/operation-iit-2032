@@ -343,15 +343,21 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  </div>
  <div id="schoolTextbookLibrary" class="student-tab hidden section">
   <div class="panel">
-   <div class="eyebrow">OFFICIAL TEXTBOOK COLLECTION</div>
+   <div class="eyebrow">IN-SITE CHAPTER LEARNING</div>
    <h2>SCHOOL'S LIBRARY</h2>
-   <p class="muted">Browse official NCERT textbooks for Classes 7–12. Choose your class, then open the official textbook catalogue. Availability and language options are controlled by NCERT.</p>
-   <label for="studentTextbookClass">SELECT CLASS</label>
+   <p class="muted">Choose your class, subject and exact chapter. The study pack is created and shown here.</p>
+   <label for="studentTextbookClass">CLASS</label>
    <select id="studentTextbookClass" onchange="updateTextbookLibrary('student')">
     <option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option>
    </select>
-   <div id="studentTextbookLinks" class="task"></div>
-   <p class="small">For the latest syllabus and prescribed books, also check the CBSE curriculum. This library links to official sources rather than re-hosting copyrighted textbooks.</p>
+   <label for="studentTextbookSubject">SUBJECT</label>
+   <select id="studentTextbookSubject"></select>
+   <label for="studentTextbookChapter">CHAPTER</label>
+   <input id="studentTextbookChapter" placeholder="Enter the exact chapter title from your school book">
+   <button class="primary wide" onclick="generateSchoolChapterPack('student')">OPEN CHAPTER STUDY PACK</button>
+   <p id="studentTextbookStatus" class="notice" aria-live="polite">Select all three fields to begin.</p>
+   <div id="studentTextbookLinks" class="task ai-response" aria-live="polite"></div>
+   <p class="small">Study packs are original AI explanations, not scanned or copied textbook pages. Enter the exact chapter title so the explanation stays aligned with your book.</p>
   </div>
  </div>
  <div id="mentorLibrary" class="student-tab hidden section">
@@ -578,15 +584,21 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <button class="primary" onclick="saveMentorResource()">ADD RESOURCE</button><div id="mentorResourceList"></div>
  </div>
  <div id="mentorSchoolLibrary" class="mentor-tab panel hidden">
-  <div class="eyebrow">OFFICIAL TEXTBOOK COLLECTION</div>
+  <div class="eyebrow">IN-SITE CHAPTER LEARNING</div>
   <h2>SCHOOL'S LIBRARY</h2>
-  <p class="muted">Official NCERT textbook catalogue for Classes 7–12. Select a class to open the relevant textbook catalogue and CBSE curriculum references.</p>
-  <label for="mentorTextbookClass">SELECT CLASS</label>
+  <p class="muted">Choose the student's class, subject and exact chapter to create an original study pack for review.</p>
+  <label for="mentorTextbookClass">CLASS</label>
   <select id="mentorTextbookClass" onchange="updateTextbookLibrary('mentor')">
    <option value="7">Class 7</option><option value="8">Class 8</option><option value="9">Class 9</option><option value="10">Class 10</option><option value="11">Class 11</option><option value="12">Class 12</option>
   </select>
-  <div id="mentorTextbookLinks" class="task"></div>
-  <p class="small">Textbooks are opened from official NCERT sources. Check the current CBSE curriculum for the prescribed syllabus.</p>
+  <label for="mentorTextbookSubject">SUBJECT</label>
+  <select id="mentorTextbookSubject"></select>
+  <label for="mentorTextbookChapter">CHAPTER</label>
+  <input id="mentorTextbookChapter" placeholder="Enter the exact chapter title from the school book">
+  <button class="primary wide" onclick="generateSchoolChapterPack('mentor')">OPEN CHAPTER STUDY PACK</button>
+  <p id="mentorTextbookStatus" class="notice" aria-live="polite">Select all three fields to begin.</p>
+  <div id="mentorTextbookLinks" class="task ai-response" aria-live="polite"></div>
+  <p class="small">Study packs are original AI explanations, not scanned or copied textbook pages. Verify chapter coverage against the student's prescribed book.</p>
  </div>
  <div id="mentorAILibrary" class="mentor-tab panel hidden">
   <h2>AI LIBRARY · MENTOR REVIEW</h2><p class="muted">Create the shared AI resource, add a separate mentor customisation and review the student's version.</p>
@@ -1369,20 +1381,60 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
  function syncMentorWorkspace(){syncWorkspace("mentor");}
 
  function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
-function textbookLibraryMarkup(grade){
- const n=String(grade||7);
- return '<h3>CLASS '+escapeHTML(n)+' TEXTBOOKS</h3>'+
-  '<p>Open the NCERT textbook catalogue and select Class '+escapeHTML(n)+' to browse available subjects and books.</p>'+
-  '<p><a class="primary" href="https://ncert.nic.in/textbook.php" target="_blank" rel="noopener">OPEN NCERT TEXTBOOKS · CLASS '+escapeHTML(n)+'</a></p>'+
-  '<p><a class="secondary" href="https://epathshala.nic.in/" target="_blank" rel="noopener">OPEN ePATHSHALA DIGITAL TEXTBOOKS</a></p>'+
-  '<p><a class="secondary" href="https://cbseacademic.nic.in/curriculum_2027.html" target="_blank" rel="noopener">CHECK CBSE CURRICULUM 2026–27</a></p>'+
-  '<p class="small">NCERT controls which titles, languages and downloadable formats are available. If a book is not listed, check the latest school/CBSE booklist.</p>';
+function schoolSubjectsForGrade(grade){
+ const middle=["English","Hindi","Mathematics","Science","Social Science","Sanskrit","Computer Applications"];
+ const senior=["English Core","Physics","Chemistry","Mathematics","Biology","Accountancy","Business Studies","Economics","History","Geography","Political Science","Computer Science","Informatics Practices","Physical Education","Hindi Core"];
+ return Number(grade)>=11?senior:middle;
 }
 function updateTextbookLibrary(role){
  const student=role==="student";
- const select=document.getElementById(student?"studentTextbookClass":"mentorTextbookClass");
- const target=document.getElementById(student?"studentTextbookLinks":"mentorTextbookLinks");
- if(select&&target)target.innerHTML=textbookLibraryMarkup(select.value);
+ const gradeSelect=document.getElementById(student?"studentTextbookClass":"mentorTextbookClass");
+ const subjectSelect=document.getElementById(student?"studentTextbookSubject":"mentorTextbookSubject");
+ const output=document.getElementById(student?"studentTextbookLinks":"mentorTextbookLinks");
+ const status=document.getElementById(student?"studentTextbookStatus":"mentorTextbookStatus");
+ if(!gradeSelect||!subjectSelect||!output)return;
+ const subjects=schoolSubjectsForGrade(gradeSelect.value);
+ const previous=subjectSelect.value;
+ subjectSelect.innerHTML='<option value="">Select subject</option>'+subjects.map(x=>'<option value="'+escapeHTML(x)+'">'+escapeHTML(x)+'</option>').join("");
+ if(subjects.includes(previous))subjectSelect.value=previous;
+ output.innerHTML="";
+ if(status)status.textContent="Choose a subject and enter the exact chapter title.";
+}
+async function generateSchoolChapterPack(role){
+ const student=role==="student";
+ const prefix=student?"student":"mentor";
+ const grade=Number(document.getElementById(prefix+"TextbookClass")?.value);
+ const subject=document.getElementById(prefix+"TextbookSubject")?.value||"";
+ const chapter=document.getElementById(prefix+"TextbookChapter")?.value.trim()||"";
+ const output=document.getElementById(prefix+"TextbookLinks");
+ const status=document.getElementById(prefix+"TextbookStatus");
+ const studentToken=localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"";
+ const mentorToken=localStorage.getItem("mentor_access_token")||sessionStorage.getItem("mentor_access_token")||"";
+ const token=student?studentToken:mentorToken;
+ if(!token){status.textContent="Please sign in again to use the chapter study pack.";return;}
+ if(!Number.isInteger(grade)||grade<7||grade>12||!subject||!chapter){
+  status.textContent="Select a class, select a subject and enter the exact chapter title.";
+  return;
+ }
+ const mode=student?"student":"mentor";
+ const stream=grade>=11?(localStorage.getItem("student_stream")||"Not selected"):"";
+ const prompt="Create an original, accurate, age-appropriate CBSE-aligned chapter study pack for Class "+grade+", subject "+subject+", chapter titled '"+chapter+"'. Do not reproduce or imitate copyrighted textbook passages. Do not invent chapter-specific facts if the title is ambiguous; clearly say what needs confirmation. Organise the response with: chapter overview, learning objectives, key concepts explained simply, important terms or formulas, two worked examples where appropriate, common mistakes, 8 practice questions of mixed difficulty, answers with brief reasoning, and a quick revision checklist. Make it useful as original supplementary learning material, not as a replacement or copy of the textbook.";
+ status.textContent="Creating your in-site chapter study pack...";
+ output.textContent="Preparing the explanation, examples and practice questions...";
+ try{
+  const response=await fetch("/api/study-ai",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+   body:JSON.stringify({message:prompt,grade,subject,stream,mode})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"The chapter study pack could not be generated.");
+  output.innerHTML=formatAcademicReply(data.answer||"No study pack was returned.");
+  status.textContent="Your original chapter study pack is ready. Check the chapter details against the prescribed school textbook.";
+ }catch(error){
+  output.textContent="";
+  status.textContent=error.message||"Could not generate the chapter study pack. Please try again.";
+ }
 }
 function renderLibraryViews(){
  const notes=libRead(LIB_KEYS.notes,[]),resources=libRead(LIB_KEYS.resources,[]);
