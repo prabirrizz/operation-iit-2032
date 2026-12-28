@@ -39,12 +39,9 @@ export default async function handler(req, res) {
     }
     const ownStudents = await ownStudentResponse.json();
 
-    if (ownStudents.length === 1) {
+    if (ownStudents.length === 1 && (!requestedId || requestedId === ownStudents[0].id)) {
       role = "student";
       studentId = ownStudents[0].id;
-      if (requestedId && requestedId !== studentId) {
-        return res.status(403).json({ error: "Students can only access their own workspace." });
-      }
     } else {
       role = "mentor";
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedId)) {
