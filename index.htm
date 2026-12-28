@@ -494,13 +494,13 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <div class="eyebrow">AUTHORISED INSTRUCTOR</div>
  <h2>MENTOR ACCESS</h2>
  <p class="muted">MENTOR / INSTRUCTOR ACCESS</p>
- <p class="muted">Enter the main Student Access Code shared by one of your students. Verify your email to activate mentor access.</p>
+ <p class="muted">Verify your email to open Mentor Mode. You can connect students later from Mentor Settings.</p>
  <input type="hidden" id="mentorLoginMode" value="false">
  <input id="mentorAccessCode" maxlength="16" placeholder="16-character Student Access Code" autocomplete="off">
  <input id="mentorEmail" type="email" placeholder="Your mentor email address" autocomplete="email">
  <label><input id="mentorRememberMe" type="checkbox"> Remember this mentor on this device</label>
- <button id="mentorStartButton" class="primary wide" onclick="startMentorVerification()">VERIFY STUDENT & SEND OTP</button>
- <p id="mentorMessage" class="notice">A one-time email verification code will be sent after the student code is checked.</p>
+ <button id="mentorStartButton" class="primary wide" onclick="startMentorVerification()">CREATE MENTOR ACCESS & SEND OTP</button>
+ <p id="mentorMessage" class="notice">A one-time email verification code will be sent to your email.</p>
  <button id="mentorModeSwitch" class="secondary wide" onclick="setMentorAccessMode(true)">ALREADY HAVE A MENTOR ACCOUNT? SIGN IN</button>
  <button class="ghost wide" onclick="show('home')">BACK</button>
 </section>
@@ -538,7 +538,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  </div>
  <div id="mentorOverview" class="mentor-tab panel">
   <h2>STUDENT PROFILE</h2>
-  <p id="mentorStudentProfile">Student profile will appear after secure mentor verification.</p>
+  <p id="mentorStudentProfile">Mentor workspace ready. Connect a student when you are ready.</p>
   <h3>ACADEMIC PERFORMANCE</h3>
   <p id="mentorProgress">No progress data loaded.</p>
   <h3>DAY CONTROL</h3>
@@ -562,7 +562,7 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  </div>
  <div id="mentorPlan" class="mentor-tab panel hidden">
  <h2>YEARLY ACADEMIC PLANNER</h2>
- <p class="muted">Build a simple 12-month roadmap for your student.</p>
+ <p class="muted">Create a detailed AI-powered April–March academic programme with distinct monthly syllabus targets, teaching, practice and assessments.</p>
 
  <label>STUDENT CLASS</label>
  <select id="plannerGrade">
@@ -1198,30 +1198,24 @@ async function mentorAccessClick(){
 }
 
 function setMentorAccessMode(login){
- document.getElementById("mentorLoginMode").value=login?"true":"false";
- document.getElementById("mentorStartButton").textContent=login?"SIGN IN & SEND OTP":"VERIFY STUDENT & SEND OTP";
- document.getElementById("mentorModeSwitch").textContent=login?"NEW MENTOR? CREATE AN ACCOUNT":"ALREADY HAVE A MENTOR ACCOUNT? SIGN IN";
- document.getElementById("mentorModeSwitch").onclick=()=>setMentorAccessMode(!login);
- document.getElementById("mentorMessage").textContent=login?"Enter your existing mentor email and the student's access code to sign in.":"A one-time email verification code will be sent after the student code is checked.";
+  document.getElementById("mentorLoginMode").value=login?"true":"false";
+  document.getElementById("mentorStartButton").textContent=login?"SIGN IN & SEND OTP":"CREATE MENTOR ACCESS & SEND OTP";
+  document.getElementById("mentorModeSwitch").textContent=login?"NEW HERE? CREATE AN ACCOUNT":"ALREADY HAVE AN ACCOUNT? SIGN IN";
+  document.getElementById("mentorModeSwitch").onclick=()=>setMentorAccessMode(!login);
+  document.getElementById("mentorMessage").textContent="Enter your email. Student linking is optional and can be done later.";
 }
 async function startMentorVerification(){
- const code=document.getElementById("mentorAccessCode").value.trim().toUpperCase();
- const email=document.getElementById("mentorEmail").value.trim().toLowerCase();
- const login=document.getElementById("mentorLoginMode").value==="true";
- const out=document.getElementById("mentorMessage");
- if(!/^[A-F0-9]{16}$/.test(code)||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){out.textContent="Enter a valid 16-character Student Access Code and mentor email.";return;}
- out.textContent=login?"Checking mentor account and sending sign-in code...":"Checking student code and sending verification code...";
- try{
-  const r=await fetch("/api/mentor-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_access_code:code,email,login})});
-  const d=await r.json();
-  if(!r.ok)throw new Error(d.error||"Could not send mentor OTP.");
-  sessionStorage.setItem("pending_mentor_code",code);
-  sessionStorage.setItem("pending_mentor_email",email);
-  document.getElementById("mentorVerifyMessage").textContent=d.message||"OTP sent.";
-  show("mentorVerify");
- }catch(e){out.textContent=e.message;}
+  const email=document.getElementById("mentorEmail").value.trim().toLowerCase();
+  const login=document.getElementById("mentorLoginMode").value==="true", out=document.getElementById("mentorMessage");
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){out.textContent="Enter a valid email address.";return;}
+  out.textContent="Sending your secure email verification code...";
+  try{
+    const r=await fetch("/api/mentor-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,login})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not send verification code.");
+    sessionStorage.setItem("pending_mentor_email",email);
+    document.getElementById("mentorVerifyMessage").textContent=d.message||"OTP sent.";show("mentorVerify");
+  }catch(e){out.textContent=e.message;}
 }
-
 function mentorRead(key){return localStorage.getItem(key)||sessionStorage.getItem(key)||"";}
 function mentorWrite(key,value){const remember=localStorage.getItem("mentor_refresh_token")!==null;mentorStore(key,value,remember);}
 function getMentorStudents(){
@@ -1287,33 +1281,20 @@ function switchMentorStudent(id){
  }catch(e){out.textContent=e.message||"Could not connect student.";}
 }
 async function verifyMentor(){
- const code=sessionStorage.getItem("pending_mentor_code")||"";
- const email=sessionStorage.getItem("pending_mentor_email")||"";
- const token=document.getElementById("mentorOTP").value.trim();
- const out=document.getElementById("mentorVerifyMessage");
- if(!code||!email||!/^\d{8}$/.test(token)){out.textContent="Enter the eight-digit OTP. If you refreshed, start mentor verification again.";return;}
- out.textContent="Verifying mentor and linking student...";
- try{
-  const r=await fetch("/api/mentor-verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_access_code:code,email,token})});
-  const d=await r.json();
-  if(!r.ok)throw new Error(d.error||"Mentor verification failed.");
-  const remember=document.getElementById("mentorRememberMe").checked;
-  mentorStore("mentor_access_token",d.session.access_token,remember);
-  mentorStore("mentor_refresh_token",d.session.refresh_token,remember);
-  mentorStore("mentor_email",d.mentorEmail||email,remember);
-  mentorStore("mentor_student_id",d.student.id,remember);
-  mentorStore("mentor_student_class",String(d.student.currentClass),remember);
-  mentorStore("mentor_connected_students",JSON.stringify([{id:d.student.id,currentClass:d.student.currentClass}]),remember);
-  mentorStore("mentor_selected_student_id",d.student.id,remember);
-  mentorStore("mentor_selected_student_class",String(d.student.currentClass),remember);
-  document.getElementById("mentorStudentProfile").textContent="Linked student account · Class "+d.student.currentClass;
-  renderMentorStudents();
-  sessionStorage.removeItem("pending_mentor_code");sessionStorage.removeItem("pending_mentor_email");
-  show("mentorDashboard");
-  loadMentorStudentsFromServer();
- }catch(e){out.textContent=e.message;}
+  const email=sessionStorage.getItem("pending_mentor_email")||"", token=document.getElementById("mentorOTP").value.trim(), out=document.getElementById("mentorVerifyMessage");
+  if(!email||!/^[0-9]{8}$/.test(token)){out.textContent="Enter the eight-digit OTP. If you refreshed, start again.";return;}
+  out.textContent="Verifying your account and opening Mentor Mode...";
+  try{
+    const r=await fetch("/api/mentor-verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,token})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||"Mentor verification failed.");
+    const remember=document.getElementById("mentorRememberMe").checked;
+    mentorStore("mentor_access_token",d.session.access_token,remember);mentorStore("mentor_refresh_token",d.session.refresh_token,remember);mentorStore("mentor_email",d.mentorEmail||email,remember);
+    ["mentor_student_id","mentor_student_class","mentor_selected_student_id","mentor_selected_student_class"].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});
+    mentorStore("mentor_connected_students","[]",remember);
+    document.getElementById("mentorStudentProfile").textContent="Mentor account active · No student connected yet. Use Mentor Settings to connect a student.";
+    renderMentorStudents();sessionStorage.removeItem("pending_mentor_email");show("mentorDashboard");loadMentorStudentsFromServer();
+  }catch(e){out.textContent=e.message;}
 }
-
 function mentorLogout(){
  ["mentor_access_token","mentor_refresh_token","mentor_email","mentor_student_id","mentor_student_class"].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});
  sessionStorage.removeItem("pending_mentor_code");sessionStorage.removeItem("pending_mentor_email");
@@ -1413,8 +1394,8 @@ async function generateYearlyPlan(){
  const token=localStorage.getItem("mentor_access_token")||sessionStorage.getItem("mentor_access_token")||"";
  if(!token){msg.textContent="Please sign in again.";return;}
  if(!goals){msg.textContent="Enter the student’s subjects and exact syllabus/chapter list first.";return;}
- msg.textContent="AI is building the syllabus-based 12-month plan...";out.textContent="Generating...";
- try{const r=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"yearly_plan",mode:"mentor",grade,subject:"CBSE academic planning",message:"Preparation type: "+type+". Student subjects, syllabus and goals: "+goals})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Plan generation failed.");out.innerHTML=formatAcademicReply(d.answer||"");const planText=d.answer||"";const planMonths=["April","May","June","July","August","September","October","November","December","January","February","March"];const headings=planMonths.map(m=>({month:m,index:planText.search(new RegExp("^#{1,3}\\s*"+m+"\\s*$","im"))}));currentYearlyPlan=headings.every(x=>x.index>=0)?headings.map((x,i)=>({month:x.month,target:planText.slice(x.index+(planText.slice(x.index).match(/^#{1,3}[^\\n]*\\n?/)[0].length),i+1<headings.length?headings[i+1].index:planText.length).trim()})):[{month:"AI 12-month plan",target:planText}];msg.textContent="AI plan generated. Check chapter allocations against the official school syllabus before approving.";}catch(e){out.textContent="";msg.textContent=e.message||"Could not generate plan.";}
+ msg.textContent="AIMAGEG is allocating syllabus chapters across the year...";out.textContent="Generating...";
+ try{const r=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"yearly_plan",mode:"mentor",grade,subject:"CBSE academic planning",message:"Preparation type: "+type+". Student subjects, complete chapter list and goals: "+goals+". Every month must have distinct, specific chapter/topic allocations. Do not make revision the main task every month. Allocate new learning first, then practice alongside taught topics, spaced recall after teaching, periodic assessments, a mid-year checkpoint, catch-up time and final exam preparation. Include clear weekly targets for each month. Never invent chapter names; mark incomplete input provisional."})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Plan generation failed.");out.innerHTML=formatAcademicReply(d.answer||"");const planText=d.answer||"";const planMonths=["April","May","June","July","August","September","October","November","December","January","February","March"];const headings=planMonths.map(m=>({month:m,index:planText.search(new RegExp("^#{1,3}\\s*"+m+"\\s*$","im"))}));currentYearlyPlan=headings.every(x=>x.index>=0)?headings.map((x,i)=>({month:x.month,target:planText.slice(x.index+(planText.slice(x.index).match(/^#{1,3}[^\\n]*\\n?/)[0].length),i+1<headings.length?headings[i+1].index:planText.length).trim()})):[{month:"AI 12-month plan",target:planText}];msg.textContent="AI plan generated. Check chapter allocations against the official school syllabus before approving.";}catch(e){out.textContent="";msg.textContent=e.message||"Could not generate plan.";}
 }
 
 function publishYearlyPlan(){
