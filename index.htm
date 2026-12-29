@@ -1358,7 +1358,7 @@ async function askAcademicAI(message,mode,outputId){
     stream:grade>=11?(localStorage.getItem("student_stream")||sessionStorage.getItem("student_stream")||"Not selected"):"",
     student_id:mode==="mentor"?(mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id")):"",
     mode,
-    history:history.filter(item=>(item.chatId||"chat-legacy")===chatId&&item.id!==entry.id).flatMap(item=>[{role:"user",content:item.question||""},{role:"assistant",content:item.answer||""}]).slice(-16)
+    history:history.filter(item=>(item.chatId||"chat-legacy")===chatId&&item.id!==entry.id).flatMap(item=>[{role:"user",content:item.question||""},{role:"assistant",content:item.answer||""}]).slice(-10).map(item=>({role:item.role,content:String(item.content||"").slice(0,1400)}))
    })
   });
   const data=await response.json();
