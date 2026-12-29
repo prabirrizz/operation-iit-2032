@@ -43,10 +43,10 @@ function cleanHistory(history) {
       (item.role === "user" || item.role === "assistant") &&
       typeof item.content === "string"
     )
-    .slice(-40)
+    .slice(-10)
     .map((item) => ({
       role: item.role,
-      content: item.content.slice(0, 3000)
+      content: item.content.slice(0, 1400)
     }));
 }
 
@@ -220,7 +220,7 @@ TEACHING RULES:
         model: MODEL,
         messages,
         temperature: 0.3,
-        max_completion_tokens: task === "chat_title" ? 80 : 2400
+        max_completion_tokens: task === "chat_title" ? 48 : task === "chat" ? 1200 : 2000
       })
     });
 
