@@ -1164,7 +1164,7 @@ async function saveMentorYearPlan(plan){
 }
 async function publishYearlyPlan(){
  const msg=document.getElementById("plannerMessage");
- if(!activeYearPlan){msg.textContent="Build a planner first.";return;}
+ if(!activeYearPlan||!Array.isArray(activeYearPlan.days)){msg.textContent="This student has an older planner format. Build a new April–March planner before publishing.";return;}
  const taskCount=activeYearPlan.days.reduce((n,d)=>n+d.tasks.length,0);
  if(!taskCount){msg.textContent="Add at least one task before publishing.";return;}
  if(activeYearPlan.days.some(day=>day.tasks.length>3||new Set(day.tasks.map(task=>String(task.subject||"").trim().toLowerCase())).size!==day.tasks.length)){msg.textContent="Each day must contain no more than three different subjects. Remove duplicate subjects or extra tasks.";return;}
