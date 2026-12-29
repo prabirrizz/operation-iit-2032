@@ -177,7 +177,7 @@ export default async function handler(req, res) {
                   const post = await postResponse.json();
                   source.title = String(post.title?.rendered || source.title).replace(/<[^>]*>/g, "").slice(0, 180);
                   source.url = String(post.link || source.url);
-                  source.excerpt = String(post.excerpt?.rendered || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\\s+/g, " ").trim().slice(0, 900);
+                  source.excerpt = String(post.excerpt?.rendered || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 900);
                 }
               } catch (_) {}
             }
