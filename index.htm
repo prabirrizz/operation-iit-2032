@@ -380,7 +380,9 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
   <button onclick="studentTab('syllabus',this)">SYLLABUS</button>
   <button onclick="studentTab('planner',this)">YEARLY PLAN</button>
   <button onclick="studentTab('studyai',this)">AIMAGEGEG AI</button>
-  <button onclick="studentTab('studentDiagramStudio',this)">STUDY DIAGRAM MAKER</button>  <button onclick="studentTab('studentNotes',this)">MY NOTES</button>
+  <button onclick="studentTab('studentDiagramStudio',this)">STUDY DIAGRAM MAKER</button>
+   <button onclick="studentTab('studentNotes',this)">MY NOTES</button>
+   <button onclick="studentTab('studentMentorNotes',this)">MENTOR'S NOTES</button>
   <button onclick="studentTab('schoolTextbookLibrary',this)">SCHOOL'S LIBRARY</button>
   <button onclick="studentTab('mentorLibrary',this)">MENTOR LIBRARY</button>
   <button onclick="studentTab('aiLibrary',this)">AI LIBRARY</button>
@@ -470,9 +472,11 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
 <div class="photo-preview" id="noteBodyPhotoPreview"></div>
    <button class="primary" onclick="saveStudentNote()">SAVE NOTE</button>
    <h3>MENTOR FEEDBACK</h3><div id="studentNoteFeedback"></div>
-   <h3>MENTOR NOTES · VIEW ONLY</h3><div id="studentMentorNotesView"></div>
    <div id="studentNotesList"></div>
   </div>
+ </div>
+ <div id="studentMentorNotes" class="student-tab hidden section">
+  <div class="panel"><div class="eyebrow">SHARED BY YOUR MENTOR</div><h2>MENTOR'S NOTES</h2><p class="muted">Notes, explanations and lesson attachments shared by your mentor. These are read-only.</p><div id="studentMentorNotesView"></div></div>
  </div>
  <div id="schoolTextbookLibrary" class="student-tab hidden section">
   <div class="panel">
@@ -1742,8 +1746,17 @@ async function restoreStudentSession() {
 const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes",resources:"oii_lib_mentor_resources",base:"oii_lib_ai_base",studentAI:"oii_lib_ai_student",mentorAI:"oii_lib_ai_mentor",approval:"oii_lib_ai_approval"};
  function libStorageKey(key){const dashboard=document.getElementById("mentorDashboard");const mentorActive=dashboard&&!dashboard.classList.contains("hidden");return mentorActive?mentorStudentStorageKey(key):key;}
  function libRead(key,fallback){try{return JSON.parse(localStorage.getItem(libStorageKey(key))||JSON.stringify(fallback));}catch{return fallback;}}
- function libWrite(key,value){localStorage.setItem(libStorageKey(key),JSON.stringify(value));scheduleWorkspaceSync();}
+ function libWrite(key,value){
+  const dashboard=document.getElementById("mentorDashboard");
+  const role=dashboard&&!dashboard.classList.contains("hidden")?"mentor":"student";
+  const serialized=JSON.stringify(value);
+  localStorage.setItem(workspaceLocalKey(key,role),serialized);
+  const field=Object.keys(LIB_KEYS).find(name=>LIB_KEYS[name]===key);
+  if(field)workspacePendingFields[role][field]=serialized;
+  scheduleWorkspaceSync();
+ }
  let workspaceSyncTimer=null,workspaceHydrating=false,workspaceSyncSequence=0;
+ const workspacePendingFields={student:{},mentor:{}};
  function workspaceToken(role){return role==="mentor"?(mentorRead("mentor_access_token")||""):(localStorage.getItem("student_access_token")||sessionStorage.getItem("student_access_token")||"");}
  function workspaceLocalKey(base,role){return role==="mentor"?mentorStudentStorageKey(base):base;}
  function workspaceLocalData(role){
@@ -1810,6 +1823,18 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
   if(role==="mentor"&&!studentId)return;
   const endpoint="/api/student-workspace"+(studentId?"?student_id="+encodeURIComponent(studentId):"");
   try{
+   const pending=workspacePendingFields[role]||{};
+   const pendingSnapshot={...pending};
+   const pendingData={};
+   for(const [field,serialized] of Object.entries(pendingSnapshot)){
+    try{pendingData[field]=JSON.parse(serialized);}catch(error){delete pending[field];}
+   }
+   if(Object.keys(pendingData).length){
+    const save=await fetch("/api/student-workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({student_id:studentId||undefined,data:pendingData})});
+    const saved=await save.json();
+    if(!save.ok)throw new Error(saved.error||"Could not save workspace changes.");
+    for(const [field,serialized] of Object.entries(pendingSnapshot))if(pending[field]===serialized)delete pending[field];
+   }
    const response=await fetch(endpoint,{headers:{Authorization:"Bearer "+token},cache:"no-store"});
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||"Could not load shared workspace.");
