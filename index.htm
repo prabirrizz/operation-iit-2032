@@ -987,7 +987,7 @@ function getYearPlanProgress(){
 }
 function yearPlanMonthOptions(plan,selectId){
  const select=document.getElementById(selectId);if(!select)return;
- let months=[...new Set((plan?.days||[]).map(day=>String(day.date||"").slice(0,7)).filter(value=>/^\\d{4}-\\d{2}$/.test(value)))];
+ let months=[...new Set((plan?.days||[]).map(day=>String(day.date||"").slice(0,7)).filter(value=>/^\d{4}-\d{2}$/.test(value)))];
  if(!months.length&&Number.isInteger(Number(plan?.startYear))){months=Array.from({length:12},(_,i)=>{const d=new Date(Number(plan.startYear),3+i,1,12);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");});}
  const previous=select.value;
  select.innerHTML="";
@@ -1619,7 +1619,7 @@ async function openMentorStudentWorkspace(id){
   const typeField=document.getElementById("plannerType");if(typeField&&plan.type)typeField.value=plan.type;
   yearPlanMonthOptions(plan,"mentorPlanMonth");renderMentorPlanMonth();
   renderMentorSubmissionInbox();
-  const message=document.getElementById("plannerMessage");if(message)message.textContent="Loaded the published planner. Edit any task and publish again to update the student's view.";
+  const message=document.getElementById("plannerMessage");if(message)message.textContent="Loaded the published AI planner. Ask Mentor AI to revise it, then publish changes for the student.";
  }
  async function addMentorStudent(){
  const code=document.getElementById("additionalStudentCode").value.trim().toUpperCase();
