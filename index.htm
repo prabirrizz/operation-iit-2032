@@ -974,7 +974,23 @@ function plannerVerifiedClass(){
 }
 function plannerSubjectStorageKey(grade){return "oii_planner_subjects_class_"+grade;}
 function getPublishedYearPlan(){
- try{return JSON.parse(localStorage.getItem("mentor_yearly_plan")||"null");}catch(e){return null;}
+ try{
+  const saved=JSON.parse(localStorage.getItem("mentor_yearly_plan")||"null");
+  if(!saved||typeof saved!=="object")return null;
+  if(Array.isArray(saved.days)&&saved.days.length)return saved;
+  // Backward compatibility: rebuild daily entries from the exact saved subject/topic list.
+  if(Number.isInteger(Number(saved.startYear))&&Array.isArray(saved.subjects)&&saved.subjects.length&&saved.subjects.every(subject=>subject&&typeof subject.name==="string"&&Array.isArray(subject.topics))){
+   const rebuilt=createPlannerSchedule(Number(saved.startYear),saved.subjects,saved.grammar||[]);
+   rebuilt.grade=Number(saved.grade)||plannerVerifiedClass()||rebuilt.grade;
+   rebuilt.type=saved.type||"School Foundation";
+   rebuilt.approved=!!saved.approved;
+   rebuilt.createdAt=saved.createdAt||rebuilt.createdAt;
+   rebuilt.updatedAt=saved.updatedAt||rebuilt.updatedAt;
+   localStorage.setItem("mentor_yearly_plan",JSON.stringify(rebuilt));
+   return rebuilt;
+  }
+  return saved;
+ }catch(e){console.error("YEARLY PLAN LOAD:",e);return null;}
 }
 function getYearPlanProgress(){
  try{return JSON.parse(localStorage.getItem("oii_yearly_plan_progress")||"{}")||{};}catch(e){return {};}
@@ -1011,7 +1027,10 @@ function renderStudentYearPlanner(){
   root.replaceChildren();return;
  }
  yearPlanMonthOptions(plan,"studentPlanMonth");
- const month=document.getElementById("studentPlanMonth")?.value||"",days=plan.days.filter(day=>String(day.date||"").startsWith(month));
+ const monthSelect=document.getElementById("studentPlanMonth");
+ let month=monthSelect?.value||"";
+ if(!month&&Array.isArray(plan.days)&&plan.days.length){month=String(plan.days[0].date||"").slice(0,7);if(monthSelect)monthSelect.value=month;}
+ const days=(plan.days||[]).filter(day=>String(day.date||"").startsWith(month));
  const progress=getYearPlanProgress(),submissions=getYearPlanSubmissions();root.replaceChildren();
  const allDays=plan.days||[],allTasks=allDays.reduce((sum,d)=>sum+(d.tasks||[]).length,0);
  const allDone=Object.entries(progress).filter(([key,value])=>value&&allDays.some(day=>key.startsWith(day.date+"__"))).length;
@@ -1205,7 +1224,9 @@ function renderMentorPlanMonth(){
  yearPlanMonthOptions(activeYearPlan,"mentorPlanMonth");
  const month=document.getElementById("mentorPlanMonth")?.value||"";
  root.replaceChildren();
- activeYearPlan.days.filter(day=>day.date.startsWith(month)).forEach(day=>{
+ const monthDays=(activeYearPlan.days||[]).filter(day=>String(day.date||"").startsWith(month));
+ if(!monthDays.length){root.textContent="No daily tasks are available for this month yet. Rebuild the planner from the saved subject and chapter list, then publish it again.";return;}
+ monthDays.forEach(day=>{
   const card=document.createElement("section");card.className="daily-date-card";
   const head=document.createElement("div");head.className="daily-date-heading";
   const title=document.createElement("strong");title.textContent=formatPlanDate(day.date);
