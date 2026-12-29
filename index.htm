@@ -955,7 +955,7 @@ function renderDailyYearPlanner(){
  const status=document.getElementById("dailyPlannerStatus");
  if(!picker||!subjectBox||!root)return;
  const month=picker.value;
- if(!/^\\d{4}-\\d{2}$/.test(month)){status.textContent="Please choose a month first.";return;}
+ if(!/^\d{4}-\d{2}$/.test(month)){status.textContent="Please choose a month first.";return;}
  const subjects=[...new Set(subjectBox.value.split(",").map(x=>x.trim()).filter(Boolean))];
  if(!subjects.length){status.textContent="Enter at least one subject, separated by commas.";return;}
  const [year,monthNumber]=month.split("-").map(Number);
