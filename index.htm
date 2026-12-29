@@ -1020,7 +1020,7 @@ function renderStudentYearPlanner(){
    textWrap.append(subject,detail);
    const submission=getYearPlanSubmissions()[key];
    const submit=document.createElement("button");submit.type="button";submit.className="secondary planner-show-work";submit.textContent=submission?(submission.status==="approved"?"MENTOR APPROVED":submission.status==="changes"?"RESUBMIT WORK":"VIEW SUBMISSION"):"SHOW YOUR WORK";
-   submit.addEventListener("click",()=>openYearPlanSubmission(day.date,index,task));
+   submit.disabled=!checked&&!submission;submit.title=checked?"Submit your completed work for mentor review":"Mark this task complete before submitting your work";submit.addEventListener("click",()=>openYearPlanSubmission(day.date,index,task));
    textWrap.appendChild(submit);
    if(submission){const state=document.createElement("small");state.className="planner-review-state";state.textContent=submission.status==="approved"?"✓ Approved by mentor":submission.status==="changes"?"Changes requested: "+(submission.feedback||"Please review the feedback."):"Waiting for mentor review";textWrap.appendChild(state);}
    row.append(check,textWrap);card.appendChild(row);
@@ -1619,7 +1619,7 @@ function mentorTab(id,button){
  document.querySelectorAll("#mentorDashboard .nav button").forEach(x=>x.classList.remove("active"));
  if(button)button.classList.add("active");
   if(id==="mentorAI")openAIWorkspace("mentor");
- if(id==="mentorPlan")syncMentorPlannerVerifiedClass();
+ if(id==="mentorPlan"){syncMentorPlannerVerifiedClass();syncMentorWorkspace();}
 }
 async function deleteCurrentAccount(mode){
  const isMentor=mode==="mentor",field=document.getElementById(isMentor?"mentorDeleteConfirm":"studentDeleteConfirm"),status=document.getElementById(isMentor?"mentorDeleteStatus":"studentDeleteStatus"),token=isMentor?(mentorRead("mentor_access_token")||""):(localStorage.getItem("student_access_token")||"");
