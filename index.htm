@@ -1323,7 +1323,7 @@ function getMentorStudents(){
  }
 }
 function syncMentorPlannerVerifiedClass(){
- const grade=Number(mentorRead("mentor_student_class")||localStorage.getItem("mentor_student_class")||"");
+ const grade=Number(mentorRead("mentor_selected_student_class")||mentorRead("mentor_student_class")||localStorage.getItem("mentor_selected_student_class")||localStorage.getItem("mentor_student_class")||"");
  const field=document.getElementById("plannerGrade");
  if(field)field.value=grade>=7&&grade<=12?"Class "+grade:"Select a connected student first";
 }
