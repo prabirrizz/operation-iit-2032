@@ -2122,7 +2122,7 @@ function diagramWrap(value,max=30,limit=3){
 }
 function diagramSvg(data){
  const nodes=Array.isArray(data.nodes)?data.nodes.slice(0,8):[],type=data.diagram_type||"concept";
- const cols=type==="comparison"?Math.min(4,Math.max(2,nodes.length)):2;
+ const cols=type==="comparison"||type==="flow"||type==="timeline"?Math.min(4,Math.max(2,nodes.length)):2;
  const rows=Math.ceil(nodes.length/cols),W=1000,cardW=(W-80-(cols-1)*18)/cols,cardH=type==="comparison"?205:150;
  const H=125+rows*(cardH+22)+35;let body="";
  nodes.forEach((node,i)=>{
@@ -2163,7 +2163,7 @@ async function buildStudyDiagram(prefix){
   const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"study_diagram",message:topic,grade,subject,mode})});
   const result=await response.json();
   if(!response.ok)throw new Error(result.error||"The diagram could not be generated.");
-  let data;try{const raw=String(result.answer||"").replace(/^\\s*\x60{3}(?:json)?/i,"").replace(/\x60{3}\\s*$/,"");data=JSON.parse(raw);}catch(e){throw new Error("The AI returned an unreadable diagram. Please try once more.");}
+  let data;try{let raw=String(result.answer||"").trim();const fence=String.fromCharCode(96).repeat(3);if(raw.startsWith(fence)){raw=raw.slice(fence.length).trim();if(raw.slice(0,4).toLowerCase()==="json")raw=raw.slice(4).trim();if(raw.endsWith(fence))raw=raw.slice(0,-fence.length).trim();}data=JSON.parse(raw);}catch(e){throw new Error("The AI returned an unreadable diagram. Please try once more.");}
   if(data.needs_clarification){status.textContent=data.clarification_question||"Please clarify the topic so the diagram is accurate.";return;}
   if(!Array.isArray(data.nodes)||data.nodes.length<2)throw new Error("The AI did not provide enough labelled concepts. Try a more specific topic.");
   const svg=diagramSvg(data);studyDiagramCache[prefix]=svg;output.innerHTML=svg;renderDiagramLearning(prefix,data);
