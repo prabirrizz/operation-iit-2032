@@ -156,13 +156,13 @@ export default async function handler(req, res) {
         if (key === "plannerProgress") {
           const clean = {};
           for (const [storageKey, storedValue] of Object.entries(value)) {
-            if (/^\\d{4}-\\d{2}-\\d{2}__\\d{1,3}$/.test(storageKey)) clean[storageKey] = Boolean(storedValue);
+            if (/^\d{4}-\d{2}-\d{2}__\d{1,3}$/.test(storageKey)) clean[storageKey] = Boolean(storedValue);
           }
           nextData.plannerProgress = clean;
         } else {
           const clean = {};
           for (const [storageKey, item] of Object.entries(value)) {
-            if (!/^\\d{4}-\\d{2}-\\d{2}__\\d{1,3}$/.test(storageKey) || !item || typeof item !== "object") continue;
+            if (!/^\d{4}-\d{2}-\d{2}__\d{1,3}$/.test(storageKey) || !item || typeof item !== "object") continue;
             clean[storageKey] = {
               date: String(item.date || "").slice(0, 10),
               index: Math.max(0, Math.min(999, Number(item.index) || 0)),
