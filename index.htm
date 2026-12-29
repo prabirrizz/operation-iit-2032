@@ -423,10 +423,9 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
    <h2>MY YEARLY PLANNER</h2>
    <p class="muted">Your mentor's published plan for your verified class. The academic year runs from 1 April through 1 March. You can view the plan and mark tasks complete; only your mentor can change it.</p>
    <p id="dailyPlannerClass" class="notice">Loading your verified class…</p>
-   <div class="planner-toolbar">
-    <label for="studentPlanMonth">MONTH</label>
-    <select id="studentPlanMonth" onchange="renderStudentYearPlanner()"></select>
-   </div>
+   <div class="planner-toolbar"><label for="studentPlanMonth">MONTH</label><select id="studentPlanMonth" onchange="renderStudentYearPlanner()"></select></div>
+   <div class="planner-view-switch" role="group" aria-label="Planner view"><button type="button" id="studentPlanCalendarButton" class="active" onclick="setStudentPlannerView('calendar')">MONTH CALENDAR</button><button type="button" id="studentPlanListButton" onclick="setStudentPlannerView('list')">DAILY TASK LIST</button></div>
+   <div id="studentPlanStats" class="planner-summary-grid"></div>
    <div id="studentPlanProgress" class="planner-progress-summary">Your yearly progress will appear here.</div>
    <div class="bar planner-progress-bar"><span id="studentPlanProgressBar"></span></div>
    <p id="dailyPlannerStatus" class="notice" aria-live="polite">Loading the latest mentor-approved plan…</p>
