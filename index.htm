@@ -72,6 +72,16 @@ input[type=checkbox]{width:auto;margin-right:9px;accent-color:#849b53}
 @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .metric{font-size:29px;color:var(--gold);font-weight:bold}
 .small{font-size:12px;color:var(--muted)}
+.daily-planner{display:grid;gap:12px;margin-top:16px}
+.daily-date-card{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px}
+.daily-date-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid var(--border);color:var(--gold)}
+.daily-date-number{font-size:22px;font-weight:900;opacity:.75}
+.daily-subject-row{display:grid;grid-template-columns:minmax(125px, .8fr) minmax(0,1.5fr);align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #35442d88}
+.daily-subject-row:last-child{border-bottom:0}
+.daily-subject-name{display:flex;align-items:center;gap:7px;margin:0;color:var(--text);font-weight:700}
+.daily-subject-name input{margin:0;flex:0 0 auto}
+.daily-topic-input{margin:0;padding:9px 10px;min-width:0}
+@media(max-width:600px){.daily-subject-row{grid-template-columns:1fr;gap:5px}.daily-topic-input{width:100%}}
 .month{display:grid;grid-template-columns:90px 1fr;gap:12px;
  padding:13px 0;border-bottom:1px solid var(--border);align-items:center}
 .month strong{color:var(--gold)}
@@ -368,8 +378,14 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <div id="planner" class="student-tab hidden section">
   <div class="panel">
    <h2>MY YEARLY PLANNER</h2>
-   <p class="muted">A simple month-by-month view. Your mentor can later approve and customise these targets.</p>
-   <div id="yearPlan"></div>
+   <p class="muted">Choose any month to see every date in order. Each date contains every subject, with space to write the topic or task and tick it when completed.</p>
+   <label for="plannerMonthPicker">SELECT MONTH</label>
+   <input id="plannerMonthPicker" type="month">
+   <label for="plannerSubjectsInput">YOUR SUBJECTS (separate each subject with a comma)</label>
+   <textarea id="plannerSubjectsInput" rows="3" placeholder="Mathematics, Science, English, Social Science, Hindi, Sanskrit">Mathematics, Science, English, Social Science, Hindi, Sanskrit</textarea>
+   <button type="button" class="primary wide" onclick="renderDailyYearPlanner()">SHOW DAILY PLANNER</button>
+   <p id="dailyPlannerStatus" class="notice" aria-live="polite">Choose a month and show your date-wise planner.</p>
+   <div id="yearPlan" class="daily-planner"></div>
    <h3>PLANNER REQUEST</h3><p class="muted">Describe what you want help planning, or attach a photo of your timetable, homework or study material.</p><textarea id="studentPlanRequest" placeholder="Tell your study planner what you need..."></textarea>
    
 <div class="input-tools">
@@ -921,24 +937,69 @@ function updateProgress(){
  document.getElementById("taskCount").textContent=done;
 }
 
-function buildPlanner(){
- const root=document.getElementById("yearPlan");
- root.innerHTML="";
- const months=["April","May","June","July","August","September","October","November","December","January","February","March"];
- let savedPlan=null;try{savedPlan=JSON.parse(localStorage.getItem("oii_student_yearly_plan")||"null")||JSON.parse(localStorage.getItem("mentor_yearly_plan")||"null");}catch(e){}
- const planned=Array.isArray(savedPlan?.months)&&savedPlan.months.length?savedPlan.months:null;
- const savedStudentPlan=document.getElementById("studentYearlyPlanOutput");
- const savedStudentStatus=document.getElementById("studentYearlyPlanStatus");
- if(savedPlan?.answer&&savedStudentPlan){savedStudentPlan.innerHTML=formatAcademicReply(savedPlan.answer);if(savedStudentStatus)savedStudentStatus.textContent="Your saved AI yearly plan is loaded. You can generate an updated version anytime."}
- (planned||months.map((month,i)=>({month,target:i<3?"Build concepts and complete planned chapters":i<7?"Practice, assignments and topic tests":i<10?"Revision and mock assessments":"Final revision and annual review"}))).forEach(item=>{
-  const row=document.createElement("div");row.className="month";
-  const name=document.createElement("strong");name.textContent=item.month||"Month";
-  const details=document.createElement("span");details.className="muted";
-  details.textContent=item.target||"Study target not set yet.";
-  row.append(name,details);root.appendChild(row);
- });
+function plannerMonthKey(month){return "oii_daily_planner_"+month;}
+function plannerReadMonth(month){
+ try{return JSON.parse(localStorage.getItem(plannerMonthKey(month))||"{}")||{};}catch(e){return {};}
 }
-
+function plannerSaveEntry(month,date,subject,field,value){
+ const data=plannerReadMonth(month);
+ if(!data[date])data[date]={};
+ if(!data[date][subject])data[date][subject]={topic:"",done:false};
+ data[date][subject][field]=value;
+ localStorage.setItem(plannerMonthKey(month),JSON.stringify(data));
+}
+function renderDailyYearPlanner(){
+ const picker=document.getElementById("plannerMonthPicker");
+ const subjectBox=document.getElementById("plannerSubjectsInput");
+ const root=document.getElementById("yearPlan");
+ const status=document.getElementById("dailyPlannerStatus");
+ if(!picker||!subjectBox||!root)return;
+ const month=picker.value;
+ if(!/^\\d{4}-\\d{2}$/.test(month)){status.textContent="Please choose a month first.";return;}
+ const subjects=[...new Set(subjectBox.value.split(",").map(x=>x.trim()).filter(Boolean))];
+ if(!subjects.length){status.textContent="Enter at least one subject, separated by commas.";return;}
+ const [year,monthNumber]=month.split("-").map(Number);
+ const daysInMonth=new Date(year,monthNumber,0).getDate();
+ const saved=plannerReadMonth(month);
+ root.replaceChildren();
+ const heading=document.createElement("h3");
+ heading.textContent=new Date(year,monthNumber-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+ root.appendChild(heading);
+ for(let day=1;day<=daysInMonth;day++){
+  const dateKey=month+"-"+String(day).padStart(2,"0");
+  const date=new Date(year,monthNumber-1,day);
+  const card=document.createElement("section");card.className="daily-date-card";
+  const dateHead=document.createElement("div");dateHead.className="daily-date-heading";
+  const dateTitle=document.createElement("strong");
+  dateTitle.textContent=date.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
+  const dateNumber=document.createElement("span");dateNumber.className="daily-date-number";dateNumber.textContent=String(day).padStart(2,"0");
+  dateHead.append(dateTitle,dateNumber);card.appendChild(dateHead);
+  subjects.forEach(subject=>{
+   const existing=saved[dateKey]?.[subject]||{};
+   const row=document.createElement("div");row.className="daily-subject-row";
+   const label=document.createElement("label");label.className="daily-subject-name";
+   const check=document.createElement("input");check.type="checkbox";check.checked=!!existing.done;
+   check.setAttribute("aria-label","Mark "+subject+" complete for "+dateTitle.textContent);
+   check.addEventListener("change",()=>plannerSaveEntry(month,dateKey,subject,"done",check.checked));
+   const name=document.createElement("span");name.textContent=subject;
+   label.append(check,name);
+   const topic=document.createElement("input");topic.type="text";topic.className="daily-topic-input";
+   topic.placeholder="Add today's "+subject+" topic / task";
+   topic.value=existing.topic||"";
+   topic.addEventListener("change",()=>plannerSaveEntry(month,dateKey,subject,"topic",topic.value));
+   row.append(label,topic);card.appendChild(row);
+  });
+  root.appendChild(card);
+ }
+ status.textContent=daysInMonth+" dates loaded. Every subject appears under every date; ticks and topic notes save on this device.";
+}
+function buildPlanner(){
+ const picker=document.getElementById("plannerMonthPicker");
+ if(picker&&!picker.value){
+  const now=new Date();picker.value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ }
+ renderDailyYearPlanner();
+}
 function markAttendance(){
  const today=new Date().toLocaleDateString("en-IN");
  const key="oii_attendance_"+new Date().toISOString().slice(0,10);
