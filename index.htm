@@ -1553,7 +1553,7 @@ function getMentorStudents(){
   const students=getMentorStudents(),box=document.getElementById("mentorConnectedStudents"),select=document.getElementById("mentorStudentSwitcher");
   const active=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id");
   if(select){select.innerHTML="";students.forEach((s,i)=>{const option=document.createElement("option");option.value=s.id;option.textContent="Student "+(i+1)+" · Class "+(s.currentClass||"—");select.appendChild(option);});if(students.length){select.value=students.some(s=>s.id===active)?active:students[0].id;}else{const option=document.createElement("option");option.value="";option.textContent="Connect a student to begin";select.appendChild(option);}}
-  if(box){box.replaceChildren();if(!students.length){box.textContent="No students connected yet.";return;}students.forEach((s,i)=>{const card=document.createElement("div");card.className="task";const heading=document.createElement("strong");heading.textContent="Student "+(i+1)+(s.id===active?" · ACTIVE":"");const details=document.createElement("p");details.className="small";details.textContent="Class "+(s.currentClass||"—")+" · Account "+String(s.id).slice(0,8);const action=document.createElement("button");action.type="button";action.className=s.id===active?"primary":"secondary";action.textContent=s.id===active?"CURRENT WORKSPACE":"OPEN STUDENT WORKSPACE";action.onclick=()=>switchMentorStudent(s.id);card.append(heading,details,action);box.appendChild(card);});}
+  if(box){box.replaceChildren();if(!students.length){box.textContent="No students connected yet.";return;}students.forEach((s,i)=>{const card=document.createElement("div");card.className="task";const heading=document.createElement("strong");heading.textContent="Student "+(i+1)+(s.id===active?" · ACTIVE":"");const details=document.createElement("p");details.className="small";details.textContent="Class "+(s.currentClass||"—")+" · Account "+String(s.id).slice(0,8);const action=document.createElement("button");action.type="button";action.className=s.id===active?"primary":"secondary";action.textContent=s.id===active?"CURRENT WORKSPACE":"OPEN STUDENT WORKSPACE";action.onclick=()=>openMentorStudentWorkspace(s.id);card.append(heading,details,action);box.appendChild(card);});}
  }
  async function loadMentorStudentsFromServer(){
  const token=mentorRead("mentor_access_token");if(!token)return;
@@ -1576,7 +1576,13 @@ function syncMentorPlannerVerifiedClass(){
  const field=document.getElementById("plannerGrade");
  if(field)field.value=grade>=7&&grade<=12?"Class "+grade:"Select a connected student first";
 }
-function switchMentorStudent(id){
+async function openMentorStudentWorkspace(id){
+  switchMentorStudent(id,false);
+  const label=document.getElementById("mentorActiveStudentLabel");if(label)label.textContent="Opening selected student workspace…";
+  await syncWorkspace("mentor");
+  mentorTab("mentorOverview");
+ }
+ function switchMentorStudent(id,refresh=true){
   const student=getMentorStudents().find(s=>s.id===id);if(!student)return;
   const remember=localStorage.getItem("mentor_refresh_token")!==null;mentorStore("mentor_selected_student_id",student.id,remember);mentorStore("mentor_selected_student_class",String(student.currentClass||"—"),remember);
   const index=getMentorStudents().findIndex(s=>s.id===student.id)+1;
@@ -1587,7 +1593,7 @@ function switchMentorStudent(id){
   const chapterField=document.getElementById("plannerChapterList");if(chapterField)chapterField.value="";
   const grammarField=document.getElementById("plannerGrammarList");if(grammarField)grammarField.value="";
   const saved=localStorage.getItem(mentorStudentStorageKey("mentor_yearly_plan"));if(saved){try{const plan=JSON.parse(saved);if(plan&&Array.isArray(plan.months)){currentYearlyPlan=plan.months;renderSavedMentorPlan(plan);}}catch(e){}}
-  renderLibraryViews();renderMentorStudents();syncMentorWorkspace();
+  renderLibraryViews();renderMentorStudents();if(refresh)syncMentorWorkspace();
  }
  function mentorStudentStorageKey(base){
   const selected=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id"),primary=mentorRead("mentor_student_id");
