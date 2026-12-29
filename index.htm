@@ -1505,7 +1505,8 @@ function setMentorAccessMode(login){
 async function startMentorVerification(){
   const email=document.getElementById("mentorEmail").value.trim().toLowerCase();
   const login=document.getElementById("mentorLoginMode").value==="true", out=document.getElementById("mentorMessage");
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){out.textContent="Enter a valid email address.";return;}
+  const at=email.indexOf("@");
+  if(!email||email.includes(" ")||at<=0||at!==email.lastIndexOf("@")||email.indexOf(".",at)<at+2||email.endsWith(".")){out.textContent="Enter a valid email address.";return;}
   out.textContent="Sending your secure email verification code...";
   try{
     const r=await fetch("/api/mentor-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,login})});
