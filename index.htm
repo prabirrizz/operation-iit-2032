@@ -81,6 +81,7 @@ input[type=checkbox]{width:auto;margin-right:9px;accent-color:#849b53}
 .daily-subject-name{display:flex;align-items:center;gap:7px;margin:0;color:var(--text);font-weight:700}
 .daily-subject-name input{margin:0;flex:0 0 auto}
 .daily-topic-input{margin:0;padding:9px 10px;min-width:0}
+.planner-ai-intro,.planner-month-overview{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:16px;margin:14px 0}.planner-ai-intro strong{color:var(--gold);letter-spacing:1px}.planner-ai-intro p{margin-bottom:0}.planner-month-overview h3{color:var(--gold);margin:0 0 8px}.planner-month-overview p{margin:7px 0}.planner-readonly-task{display:grid;grid-template-columns:minmax(120px,.6fr) minmax(0,2fr) auto;gap:12px;align-items:center;padding:11px 12px;border-bottom:1px solid var(--border)}.planner-readonly-task:last-child{border-bottom:0}.planner-readonly-task strong{color:var(--gold)}.planner-readonly-task span{line-height:1.5}.planner-readonly-task small{color:var(--muted);font-size:10px;letter-spacing:.6px}@media(max-width:600px){.planner-readonly-task{grid-template-columns:1fr;gap:4px}}
 @media(max-width:600px){.daily-subject-row{grid-template-columns:1fr;gap:5px}.daily-topic-input{width:100%}}
 .month{display:grid;grid-template-columns:90px 1fr;gap:12px;
  padding:13px 0;border-bottom:1px solid var(--border);align-items:center}
@@ -613,33 +614,22 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
  <p class="muted">Build one class-specific plan for the selected student. It covers 1 April to 1 March, distributes learning across the year, and never assigns more than three subjects on a day. Students receive the published version as view-only.</p>
  <label for="plannerGrade">VERIFIED STUDENT CLASS</label>
  <input id="plannerGrade" readonly value="" placeholder="Select a connected student first">
- <label for="plannerYear">ACADEMIC YEAR STARTS ON 1 APRIL</label>
+ <label for="plannerYear">ACADEMIC YEAR · STARTS 1 APRIL</label>
  <input id="plannerYear" type="number" min="2024" max="2040" value="2027">
- <label for="plannerType">PREPARATION TYPE</label>
+ <label for="plannerType">PREPARATION TRACK</label>
  <select id="plannerType"><option>School Foundation</option><option>JEE Foundation</option><option>JEE Preparation</option></select>
- <h3>NCERT CHAPTERS BY SUBJECT</h3>
- <p class="small muted">Use the exact chapter titles from the selected student's current NCERT books and school subject combination. One subject per line, in this format: <strong>Mathematics: Chapter 1; Chapter 2; Chapter 3</strong>. The planner will not invent missing chapter names.</p>
- <textarea id="plannerChapterList" rows="7" placeholder="Mathematics: Chapter 1; Chapter 2; Chapter 3&#10;Science: Chapter 1; Chapter 2&#10;English: Unit 1 - Prose; Unit 1 - Poetry&#10;Hindi: पाठ 1; पाठ 2&#10;Social Science: Chapter 1; Chapter 2"></textarea>
- <h3>LANGUAGE GRAMMAR & WRITING</h3>
- <p class="small muted">Add grammar topics for language subjects. These are scheduled separately from literature chapters.</p>
- <textarea id="plannerGrammarList" rows="4" placeholder="English: Parts of Speech; Tenses; Articles; Active and Passive Voice; Writing Skills&#10;Hindi: संज्ञा; सर्वनाम; विशेषण; क्रिया; वाक्य-रचना&#10;Sanskrit: शब्दरूप; धातुरूप; सन्धि"></textarea>
- <div class="task">
-  <strong>NCERT reference</strong>
-  <p class="small muted">Check the student's class and current session before entering chapters. New textbook editions and school subject combinations can differ.</p>
-  <p><a href="https://www.ncert.nic.in/list-publication.php?ln=en" target="_blank" rel="noopener">NCERT textbook catalogue</a> · <a href="https://ncert.nic.in/textbook.php" target="_blank" rel="noopener">NCERT textbooks by class</a></p>
- </div>
- <button type="button" class="primary wide" onclick="generateYearlyPlan()">BUILD APRIL–MARCH PLANNER</button>
- <p id="plannerMessage" class="notice" aria-live="polite">Enter the exact NCERT chapters and grammar topics, then build the schedule.</p>
- <div class="planner-toolbar">
-  <label for="mentorPlanMonth">PREVIEW MONTH</label>
-  <select id="mentorPlanMonth" onchange="renderMentorPlanMonth()"></select>
- </div>
+ <div class="planner-ai-intro"><strong>AI BUILDS THE COMPLETE YEAR</strong><p class="small muted">No chapter-entry forms. AI creates an April–March roadmap with monthly goals, weekly sessions, practice, spaced revision, tests and buffer time. Verify syllabus alignment before publishing.</p></div>
+ <button type="button" class="primary wide" onclick="generateYearlyPlan()">✦ GENERATE AI YEARLY PLANNER</button>
+ <p id="plannerMessage" class="notice" aria-live="polite">Select a connected student, choose the academic year and generate the planner with AI.</p>
+ <div class="planner-toolbar"><label for="mentorPlanMonth">MONTH PREVIEW</label><select id="mentorPlanMonth" onchange="renderMentorPlanMonth()"></select></div>
  <div id="yearlyPlanOutput" class="daily-planner"></div>
+ <button type="button" class="secondary wide" onclick="openYearPlanAI()">✦ ASK MENTOR AI TO CHANGE THIS PLAN</button>
+ <p class="small muted">Describe changes in Mentor AI using plain language. AI updates the draft; publish it to sync the plan to the student.</p>
  <h3>STUDENT WORK · REVIEW INBOX <span id="plannerSubmissionCount" class="badge">0 pending</span></h3>
  <p class="muted small">Submissions from the selected student appear here. Approve completed work or request changes with feedback.</p>
  <div id="plannerSubmissionInbox" class="daily-planner"></div>
  <button type="button" class="primary wide" onclick="publishYearlyPlan()">PUBLISH / SAVE CHANGES FOR STUDENT</button>
- <p class="small muted">Only the mentor can edit the plan. After publishing, the student's planner refreshes from this shared version.</p>
+ <p class="small muted">The student sees the published class-specific planner and their own completion progress.</p>
 </div>
  <div id="mentorAI" class="mentor-tab panel hidden ai-fullscreen"><div class="ai-screen-panel"><div class="ai-workspace">
 <aside class="ai-chat-sidebar"><div class="ai-sidebar-brand">OPERATION IIT <span>MENTOR AI</span></div><button type="button" class="secondary wide ai-new-chat" onclick="startNewAIChat('mentor')">＋ New chat</button><div class="ai-chat-list-label">YOUR CHATS</div><div id="mentorAIChatList" class="ai-chat-list"></div></aside>
@@ -997,7 +987,8 @@ function getYearPlanProgress(){
 }
 function yearPlanMonthOptions(plan,selectId){
  const select=document.getElementById(selectId);if(!select)return;
- const months=[...new Set((plan?.days||[]).map(day=>String(day.date||"").slice(0,7)).filter(Boolean))];
+ let months=[...new Set((plan?.days||[]).map(day=>String(day.date||"").slice(0,7)).filter(value=>/^\\d{4}-\\d{2}$/.test(value)))];
+ if(!months.length&&Number.isInteger(Number(plan?.startYear))){months=Array.from({length:12},(_,i)=>{const d=new Date(Number(plan.startYear),3+i,1,12);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");});}
  const previous=select.value;
  select.innerHTML="";
  months.forEach(month=>{
@@ -1142,7 +1133,7 @@ async function reviewYearPlanSubmission(key,status){
 function buildPlanner(){renderStudentYearPlanner();}
 function plannerMonthDates(startYear){
  const dates=[];
- const start=new Date(startYear,3,1,12),end=new Date(startYear+1,2,1,12);
+ const start=new Date(startYear,3,1,12),end=new Date(startYear+1,3,0,12);
  for(const date=new Date(start);date<=end;date.setDate(date.getDate()+1))dates.push(date.toISOString().slice(0,10));
  return dates;
 }
