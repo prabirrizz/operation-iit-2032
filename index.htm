@@ -1535,7 +1535,9 @@ async function startMentorVerification(){
   out.textContent="Sending your secure email verification code...";
   try{
     const r=await fetch("/api/mentor-start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,login})});
-    const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not send verification code.");
+    const d=await r.json();
+    if(r.status===409&&!login){setMentorAccessMode(true);out.textContent=d.error||"A mentor account already exists. Please sign in.";return;}
+    if(!r.ok)throw new Error(d.error||"Could not send verification code.");
     sessionStorage.setItem("pending_mentor_email",email);
     document.getElementById("mentorVerifyMessage").textContent=d.message||"OTP sent.";show("mentorVerify");
   }catch(e){out.textContent=e.message;}

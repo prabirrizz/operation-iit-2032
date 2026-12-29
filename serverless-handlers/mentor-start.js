@@ -18,7 +18,8 @@ export default async function handler(req, res) {
     const url = process.env.SUPABASE_URL, anon = process.env.SUPABASE_ANON_KEY, service = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !anon || !service) return res.status(500).json({ error: "Server configuration is incomplete." });
     const existingUser = await findAuthUserByEmail(url, service, email);
-    if (login && !existingUser) return res.status(404).json({ error: "No account was found for this email. Create an account first." });
+    if (login && !existingUser) return res.status(404).json({ error: "No mentor account was found for this email. Choose Create Mentor Access to register." });
+    if (!login && existingUser) return res.status(409).json({ error: "A mentor account already exists for this email. Sign in instead. We've switched you to Mentor Sign In." });
     const sent = await fetch(url + "/auth/v1/otp", {
       method: "POST", headers: { "Content-Type": "application/json", apikey: anon, Authorization: "Bearer " + anon },
       body: JSON.stringify({ email, create_user: !existingUser, data: { ...(existingUser?.user_metadata || {}), role: "mentor" } })
