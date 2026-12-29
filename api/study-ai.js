@@ -88,7 +88,7 @@ export default async function handler(req, res) {
     const subject = String(body.subject || "General").trim().slice(0, 80);
     const stream = String(body.stream || "").trim().slice(0, 80);
     const mode = body.mode === "mentor" ? "mentor" : "student";
-    const task = ["chat","chat_title","yearly_plan","revision","test"].includes(body.task) ? body.task : "chat";
+    const task = ["chat","chat_title","yearly_plan","revision","test","chapter_exercises"].includes(body.task) ? body.task : "chat";
 
     if (task === "revision" || task === "test") {
       const studentId = String(body.student_id || "").trim();
@@ -160,7 +160,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const taskInstructions = task === "chat_title" ? "\nTASK: Create a creative, accurate title for this conversation based on the first message and answer context. Return ONLY the title, 3–6 words, maximum 48 characters. No quotation marks, emojis, numbering, or explanation. Make it specific and memorable, not generic." : task === "yearly_plan" ? `\nTASK: Create a real 12-month CBSE plan from the supplied subjects and exact chapter list. Give every month a distinct purpose and concrete syllabus topics from the supplied chapter list. Allocate new chapters across the year based on scope and difficulty; include weekly teaching targets, practice alongside relevant topics, periodic tests, a mid-year checkpoint, syllabus-completion target, catch-up/buffer periods and final exam preparation. Revision must only revisit topics already taught in short spaced-recall slots; do NOT make every month simply revision. If chapter names are missing, label the plan provisional and state what is missing. Never invent chapter names. Use exactly these 12 month headings in order: April, May, June, July, August, September, October, November, December, January, February, March.` : task === "revision" ? `\nTASK: Create a chapter-specific revision sheet with objectives, concise explanations, key terms/formulae, worked examples, common mistakes, active recall and a self-check.` : task === "test" ? `\nTASK: Create a balanced practice test with duration, total marks, instructions, competency-based and knowledge questions, mark allocation, then a separate answer key and marking scheme. Ensure marks add up. Do not claim it is an official CBSE paper.` : "";
+    const taskInstructions = task === "chapter_exercises" ? `\nTASK: Create original practice material for Class ${grade}, subject ${subject}, chapter ${message}. Do not reproduce textbook questions or passages. Return ONLY valid JSON with this exact structure: {"sets":[{"title":"Exercise 1 · Basics","questions":[{"id":"1A","question":"...","type":"short"}]}]}. Create exactly 3 exercise sets: Basics (5 questions), Application (5 questions), Challenge (5 questions). Use original questions appropriate to the verified class and chapter. Do not include answers in the JSON. Keep each question concise. If the chapter title is too ambiguous to identify reliable content, create only broadly relevant foundational questions and clearly mention uncertainty in one question rather than inventing chapter facts.` : task === "chat_title" ? "\nTASK: Create a creative, accurate title for this conversation based on the first message and answer context. Return ONLY the title, 3–6 words, maximum 48 characters. No quotation marks, emojis, numbering, or explanation. Make it specific and memorable, not generic." : task === "yearly_plan" ? `\nTASK: Create a real 12-month CBSE plan from the supplied subjects and exact chapter list. Give every month a distinct purpose and concrete syllabus topics from the supplied chapter list. Allocate new chapters across the year based on scope and difficulty; include weekly teaching targets, practice alongside relevant topics, periodic tests, a mid-year checkpoint, syllabus-completion target, catch-up/buffer periods and final exam preparation. Revision must only revisit topics already taught in short spaced-recall slots; do NOT make every month simply revision. If chapter names are missing, label the plan provisional and state what is missing. Never invent chapter names. Use exactly these 12 month headings in order: April, May, June, July, August, September, October, November, December, January, February, March.` : task === "revision" ? `\nTASK: Create a chapter-specific revision sheet with objectives, concise explanations, key terms/formulae, worked examples, common mistakes, active recall and a self-check.` : task === "test" ? `\nTASK: Create a balanced practice test with duration, total marks, instructions, competency-based and knowledge questions, mark allocation, then a separate answer key and marking scheme. Ensure marks add up. Do not claim it is an official CBSE paper.` : "";
 
     const systemPrompt = `
 You are AIMAGEG, the friendly AI study companion inside OPERATION IIT 2032. You are a careful school tutor and academic planning assistant.
@@ -220,7 +220,7 @@ TEACHING RULES:
         model: MODEL,
         messages,
         temperature: 0.3,
-        max_completion_tokens: task === "chat_title" ? 48 : task === "chat" ? 1200 : 2000
+        max_completion_tokens: task === "chat_title" ? 48 : task === "chat" ? 1200 : task === "chapter_exercises" ? 1800 : 2000
       })
     });
 
