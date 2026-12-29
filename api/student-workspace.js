@@ -98,8 +98,8 @@ export default async function handler(req, res) {
       return res.status(413).json({ error: "Workspace is too large. Reduce attached image sizes and try again." });
     }
 
-    const studentKeys = new Set(["notes", "studentAI", "aiChats", "checklist", "attendance"]);
-    const mentorKeys = new Set(["notes", "mentorNotes", "resources", "base", "mentorAI", "aiChats", "approval", "yearlyPlan"]);
+    const studentKeys = new Set(["notes", "studentAI", "aiChats", "checklist", "attendance", "plannerProgress", "yearPlanSubmissions"]);
+    const mentorKeys = new Set(["notes", "mentorNotes", "resources", "base", "mentorAI", "aiChats", "approval", "yearlyPlan", "yearPlanSubmissions"]);
     const allowed = role === "student" ? studentKeys : mentorKeys;
     const nextData = { ...currentData };
 
@@ -149,6 +149,34 @@ export default async function handler(req, res) {
           }
         }
         nextData[key] = clean;
+      } else if (key === "plannerProgress" || key === "yearPlanSubmissions") {
+        if (role !== "student" || !value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length > 500) {
+          return res.status(400).json({ error: "Planner progress or submissions have an invalid format." });
+        }
+        if (key === "plannerProgress") {
+          const clean = {};
+          for (const [storageKey, storedValue] of Object.entries(value)) {
+            if (/^\\d{4}-\\d{2}-\\d{2}__\\d{1,3}$/.test(storageKey)) clean[storageKey] = Boolean(storedValue);
+          }
+          nextData.plannerProgress = clean;
+        } else {
+          const clean = {};
+          for (const [storageKey, item] of Object.entries(value)) {
+            if (!/^\\d{4}-\\d{2}-\\d{2}__\\d{1,3}$/.test(storageKey) || !item || typeof item !== "object") continue;
+            clean[storageKey] = {
+              date: String(item.date || "").slice(0, 10),
+              index: Math.max(0, Math.min(999, Number(item.index) || 0)),
+              subject: String(item.subject || "").slice(0, 100),
+              title: String(item.title || "").slice(0, 300),
+              work: String(item.work || "").slice(0, 12000),
+              status: ["pending", "approved", "changes"].includes(item.status) ? item.status : "pending",
+              submittedAt: String(item.submittedAt || "").slice(0, 50),
+              reviewedAt: String(item.reviewedAt || "").slice(0, 50),
+              feedback: String(item.feedback || "").slice(0, 3000)
+            };
+          }
+          nextData.yearPlanSubmissions = clean;
+        }
       } else if (key === "base") {
         nextData.base = String(value || "").slice(0, 50000);
       } else if (key === "studentAI" || key === "mentorAI") {
