@@ -15,9 +15,6 @@ const handlers = {
 };
 
 export default async function handler(req, res) {
-  // Vercel normally supplies catch-all params in req.query.path.
-  // Fall back to the request URL so routing still works if the platform
-  // supplies the original path without the dynamic parameter.
   const raw = req.query?.path;
   let route = Array.isArray(raw) ? raw.join("/") : String(raw || "");
   if (!route) {
@@ -25,8 +22,12 @@ export default async function handler(req, res) {
     const marker = pathname.indexOf("/api/");
     if (marker !== -1) route = pathname.slice(marker + 5);
   }
-  try { route = decodeURIComponent(route).replace(/^\\/+|\\/+$/g, ""); }
-  catch (_) { return res.status(400).json({ error: "Invalid API route." }); }
+
+  try {
+    route = decodeURIComponent(route).split("/").filter(Boolean).join("/");
+  } catch (_) {
+    return res.status(400).json({ error: "Invalid API route." });
+  }
 
   const load = handlers[route];
   if (!load) return res.status(404).json({ error: "API route not found.", route });
