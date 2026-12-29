@@ -1189,64 +1189,49 @@ function createPlannerSchedule(startYear,subjects,grammar){
 }
 let activeYearPlan=null;
 let currentYearlyPlan=[];
-function generateYearlyPlan(){
- const grade=Number(mentorRead("mentor_selected_student_class")||mentorRead("mentor_student_class")||"");
- const startYear=Number(document.getElementById("plannerYear")?.value);
- const chapterList=parsePlannerLines(document.getElementById("plannerChapterList")?.value);
- const grammar=parsePlannerLines(document.getElementById("plannerGrammarList")?.value);
- const msg=document.getElementById("plannerMessage");
- if(!Number.isInteger(grade)||grade<7||grade>12){msg.textContent="Select a connected student with a verified class first.";return;}
- if(!Number.isInteger(startYear)||startYear<2024||startYear>2040){msg.textContent="Enter a valid academic start year.";return;}
- if(!chapterList.length){msg.textContent="Enter NCERT chapter names, one subject per line, before building the planner.";return;}
- try{
-  const subjects=chapterList.map(item=>({name:item.name,topics:item.topics}));
-  activeYearPlan=createPlannerSchedule(startYear,subjects,grammar);
-  activeYearPlan.grade=grade;activeYearPlan.type=document.getElementById("plannerType").value;
-  currentYearlyPlan=activeYearPlan.months;
-  yearPlanMonthOptions(activeYearPlan,"mentorPlanMonth");
-  renderMentorPlanMonth();
-  msg.textContent="Draft created for Class "+grade+" · 1 April "+startYear+" to 1 March "+(startYear+1)+". Every date has no more than three subjects. Review and edit the draft, then publish it.";
- }catch(error){activeYearPlan=null;msg.textContent=error.message||"Could not build the planner.";}
+function parsePlannerAIResponse(raw){
+ let value=String(raw||"").trim();const fence=String.fromCharCode(96).repeat(3);
+ if(value.startsWith(fence)){value=value.slice(fence.length).trim();if(value.slice(0,4).toLowerCase()==="json")value=value.slice(4).trim();if(value.endsWith(fence))value=value.slice(0,-fence.length).trim();}
+ return JSON.parse(value);
 }
-function renderMentorPlanMonth(){
- const root=document.getElementById("yearlyPlanOutput");if(!root)return;
- if(!activeYearPlan)activeYearPlan=getPublishedYearPlan();
- if(!activeYearPlan||!Array.isArray(activeYearPlan.days)){root.textContent="Build a planner or select a student with a published planner.";return;}
- yearPlanMonthOptions(activeYearPlan,"mentorPlanMonth");
- const month=document.getElementById("mentorPlanMonth")?.value||"";
- root.replaceChildren();
- const monthDays=(activeYearPlan.days||[]).filter(day=>String(day.date||"").startsWith(month));
- if(!monthDays.length){root.textContent="No daily tasks are available for this month yet. Rebuild the planner from the saved subject and chapter list, then publish it again.";return;}
- monthDays.forEach(day=>{
-  const card=document.createElement("section");card.className="daily-date-card";
-  const head=document.createElement("div");head.className="daily-date-heading";
-  const title=document.createElement("strong");title.textContent=formatPlanDate(day.date);
-  const count=document.createElement("span");count.className="small";count.textContent=(day.tasks||[]).length+" / 3 subjects";
-  head.append(title,count);card.appendChild(head);
-  (day.tasks||[]).forEach((task,index)=>{
-   const row=document.createElement("div");row.className="mentor-plan-edit-row";
-   const subject=document.createElement("input");subject.value=task.subject||"";subject.setAttribute("aria-label","Subject for "+day.date);
-   subject.addEventListener("change",()=>{task.subject=subject.value.trim()||"Study";count.textContent=day.tasks.length+" / 3 subjects";});
-   const topic=document.createElement("input");topic.value=task.title||"";topic.setAttribute("aria-label","Task for "+day.date);
-   topic.addEventListener("change",()=>{task.title=topic.value.trim();});
-   const remove=document.createElement("button");remove.type="button";remove.className="ghost";remove.textContent="REMOVE";
-   remove.addEventListener("click",()=>{day.tasks.splice(index,1);renderMentorPlanMonth();});
-   row.append(subject,topic,remove);card.appendChild(row);
-  });
-  const add=document.createElement("button");add.type="button";add.className="secondary planner-add-task";add.textContent="＋ ADD TASK";
-  add.disabled=(day.tasks||[]).length>=3;
-  add.addEventListener("click",()=>{
-   if(day.tasks.length>=3)return;
-   const subject=prompt("Subject name (must match this student's subject list):");
-   if(!subject)return;
-   const title=prompt("Chapter, grammar topic or study task:");
-   if(!title)return;
-   if(day.tasks.some(task=>String(task.subject||"").trim().toLowerCase()===subject.trim().toLowerCase())){alert("This subject is already scheduled on this date. Choose another subject.");return;}
-   day.tasks.push({subject:subject.trim(),title:title.trim(),kind:"mentor-added"});
-   renderMentorPlanMonth();
-  });
-  card.appendChild(add);root.appendChild(card);
+function normalizeAIYearPlan(data,grade,startYear,type){
+ if(!data||!Array.isArray(data.months)||data.months.length!==12)throw new Error("The AI must return all 12 months. Please generate again.");
+ const months=data.months.map((month,index)=>({month:new Date(startYear,3+index,1,12).toLocaleDateString("en-IN",{month:"long",year:"numeric"}),focus:String(month.focus||"Build understanding and practise core skills").slice(0,500),milestone:String(month.milestone||"Complete the month's learning check").slice(0,500),weeks:(Array.isArray(month.weeks)?month.weeks:[]).slice(0,4).map((week,wi)=>({week:wi+1,focus:String(week.focus||"Learn, practise and review").slice(0,350),tasks:(Array.isArray(week.tasks)?week.tasks:[]).slice(0,6).map(task=>({subject:String(task.subject||"General").slice(0,80),title:String(task.title||task.activity||"Guided study and practice").slice(0,300),kind:String(task.kind||"study").slice(0,40)}))}))}));
+ const days=plannerMonthDates(startYear).map(date=>({date,tasks:[]}));
+ months.forEach((month,monthIndex)=>{
+  const d=new Date(startYear,3+monthIndex,1,12),prefix=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),monthDays=days.filter(day=>day.date.startsWith(prefix));
+  month.weeks.forEach((week,weekIndex)=>week.tasks.forEach((task,taskIndex)=>{
+   const base=Math.min(monthDays.length-1,weekIndex*7+1+(taskIndex%5));let day=monthDays[base];
+   if(day.tasks.length>=3||day.tasks.some(item=>item.subject.toLowerCase()===task.subject.toLowerCase()))day=monthDays.find(candidate=>candidate.tasks.length<3&&!candidate.tasks.some(item=>item.subject.toLowerCase()===task.subject.toLowerCase()));
+   if(!day)day=monthDays.find(candidate=>candidate.tasks.length<3);if(day)day.tasks.push(task);
+  }));
  });
+ const total=days.reduce((sum,day)=>sum+day.tasks.length,0);if(total<12)throw new Error("The AI returned too few study sessions. Please generate again.");
+ const subjects=[...new Set(days.flatMap(day=>day.tasks.map(task=>task.subject)))].map(name=>({name,topics:[]}));
+ return {grade,startYear,endYear:startYear+1,type,subjects,grammar:[],months,days,approved:false,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),source:"ai-generated",provisional:!!data.provisional,notes:String(data.notes||"").slice(0,1200)};
+}
+async function generateYearlyPlan(){
+ const grade=Number(mentorRead("mentor_selected_student_class")||mentorRead("mentor_student_class")||""),startYear=Number(document.getElementById("plannerYear")?.value),type=document.getElementById("plannerType")?.value||"School Foundation";
+ const msg=document.getElementById("plannerMessage"),token=mentorRead("mentor_access_token"),studentId=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id");
+ if(!token){msg.textContent="Sign in again before generating the planner.";return;}if(!studentId||!Number.isInteger(grade)||grade<7||grade>12){msg.textContent="Select a connected student with a verified class first.";return;}if(!Number.isInteger(startYear)||startYear<2024||startYear>2040){msg.textContent="Choose a valid academic year.";return;}
+ msg.textContent="AI is building all 12 months and placing weekly study sessions…";const output=document.getElementById("yearlyPlanOutput");if(output)output.textContent="Generating the class-specific yearly roadmap…";
+ try{
+  const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"yearly_plan",mode:"mentor",student_id:studentId,grade,subject:"CBSE Class "+grade+" subjects",message:"Create a complete April-to-March yearly study planner for verified CBSE Class "+grade+". Academic year starts 1 April "+startYear+". Preparation track: "+type+". Use sensible class-level subjects and learning goals. Do not invent official chapter titles, textbook editions or school exam dates; if the exact syllabus or subject combination is uncertain, use broad subject-level goals and mark the plan provisional. Include concept learning, examples, practice, spaced revision, monthly checks, catch-up time and final assessment preparation. Follow the required JSON schema exactly."})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"AI could not generate the yearly planner.");
+  activeYearPlan=normalizeAIYearPlan(parsePlannerAIResponse(result.answer),grade,startYear,type);currentYearlyPlan=activeYearPlan.months;yearPlanMonthOptions(activeYearPlan,"mentorPlanMonth");renderMentorPlanMonth();
+  msg.textContent="AI draft ready for verified Class "+grade+" · 1 April "+startYear+" to 31 March "+(startYear+1)+". Review the month previews, then publish it.";
+ }catch(error){activeYearPlan=null;if(output)output.textContent="";msg.textContent=error.message||"Could not generate the AI yearly planner.";}
+}
+function openYearPlanAI(){const box=document.getElementById("mentorAIQuestion");if(box)box.value=activeYearPlan?"Please update the current yearly planner for the selected student. I want to change: ":"Please create a complete yearly planner for the selected student. ";mentorTab("mentorAI");if(box)box.focus();}
+function renderMentorPlanMonth(){
+ const root=document.getElementById("yearlyPlanOutput");if(!root)return;if(!activeYearPlan)activeYearPlan=getPublishedYearPlan();if(!activeYearPlan){root.textContent="Generate an AI yearly planner for the selected student.";return;}
+ yearPlanMonthOptions(activeYearPlan,"mentorPlanMonth");const month=document.getElementById("mentorPlanMonth")?.value||"",parts=month.split("-").map(Number),year=parts[0],monthNumber=parts[1];
+ const monthInfo=(activeYearPlan.months||[]).find((item,index)=>{const d=new Date(Number(activeYearPlan.startYear),3+index,1,12);return d.getFullYear()===year&&d.getMonth()+1===monthNumber;});root.replaceChildren();
+ if(monthInfo){const overview=document.createElement("section");overview.className="planner-month-overview";const heading=document.createElement("h3");heading.textContent=monthInfo.month||"MONTH OVERVIEW";const focus=document.createElement("p");focus.textContent=monthInfo.focus||"Monthly learning focus";const milestone=document.createElement("p");milestone.className="small muted";milestone.textContent="MILESTONE · "+(monthInfo.milestone||"Complete the monthly learning check");overview.append(heading,focus,milestone);root.appendChild(overview);}
+ const monthDays=(activeYearPlan.days||[]).filter(day=>String(day.date||"").startsWith(month));if(!monthDays.length){const empty=document.createElement("p");empty.className="small muted";empty.textContent="This saved plan has monthly goals but no daily sessions yet. Ask Mentor AI to rebuild its daily schedule.";root.appendChild(empty);return;}
+ monthDays.forEach(day=>{if(!(day.tasks||[]).length)return;const card=document.createElement("section");card.className="daily-date-card";const head=document.createElement("div");head.className="daily-date-heading";const title=document.createElement("strong");title.textContent=formatPlanDate(day.date);const count=document.createElement("span");count.className="small";count.textContent=day.tasks.length+" planned sessions";head.append(title,count);card.appendChild(head);
+  day.tasks.forEach(task=>{const row=document.createElement("div");row.className="planner-readonly-task";const subject=document.createElement("strong");subject.textContent=task.subject||"Study";const detail=document.createElement("span");detail.textContent=task.title||"Study session";const meta=document.createElement("small");meta.textContent=String(task.kind||"study").replace(/-/g," ").toUpperCase();row.append(subject,detail,meta);card.appendChild(row);});root.appendChild(card);
+ });if(!monthDays.some(day=>(day.tasks||[]).length)){const empty=document.createElement("p");empty.className="small muted";empty.textContent="This month is reserved for buffer, catch-up and independent revision.";root.appendChild(empty);}
 }
 async function saveMentorYearPlan(plan){
  const token=mentorRead("mentor_access_token")||"";
@@ -1498,8 +1483,22 @@ function aiNotice(){
  box.value="";askAcademicAI(question,"student","aiMessage");
 }
 function mentorNotice(){
- const box=document.getElementById("mentorAIQuestion"),question=box.value.trim();if(!question)return;
- box.value="";askAcademicAI(question,"mentor","mentorAIMessage");
+ const box=document.getElementById("mentorAIQuestion"),question=box.value.trim();if(!question)return;box.value="";
+ if(/\b(yearly planner|year plan|study planner|planner schedule|change (the )?plan|update (the )?plan|reschedule (the )?plan|move .*session|add .*to (the )?plan|remove .*from (the )?plan)\b/i.test(question)){applyMentorPlannerAI(question);return;}
+ askAcademicAI(question,"mentor","mentorAIMessage");
+}
+async function applyMentorPlannerAI(question){
+ const token=mentorRead("mentor_access_token"),studentId=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id"),grade=Number(mentorRead("mentor_selected_student_class")||mentorRead("mentor_student_class")),output=document.getElementById("mentorAIMessage");
+ if(!token||!studentId||!Number.isInteger(grade)||grade<7||grade>12){output.textContent="Select a connected student with a verified class before asking Mentor AI to change a yearly plan.";return;}
+ const current=activeYearPlan||getPublishedYearPlan(),startYear=Number(current?.startYear)||Number(document.getElementById("plannerYear")?.value)||2027;output.textContent="Mentor AI is updating the yearly planner…";
+ const history=aiChatHistory("mentor"),chatId=aiActiveChatId("mentor"),entry={id:Date.now(),chatId,title:question.slice(0,54),question,answer:"Updating the selected student’s yearly planner…",image:"",createdAt:new Date().toISOString()};history.push(entry);saveAIChatHistory("mentor",history);renderAIChat("mentor");
+ try{
+  const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"yearly_plan",mode:"mentor",student_id:studentId,grade,subject:"CBSE Class "+grade,message:"Mentor requested this change: "+question+". Keep the same academic year and preserve unaffected months, subjects and milestones. Return the complete updated planner JSON.",current_plan:current?{grade:current.grade,startYear:current.startYear,endYear:current.endYear,type:current.type,provisional:current.provisional,notes:current.notes,months:current.months}:null})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"Mentor AI could not update the planner.");
+  const updated=normalizeAIYearPlan(parsePlannerAIResponse(result.answer),grade,startYear,current?.type||document.getElementById("plannerType")?.value||"School Foundation");updated.approved=!!current?.approved;updated.createdAt=current?.createdAt||updated.createdAt;updated.updatedAt=new Date().toISOString();
+  activeYearPlan=updated;currentYearlyPlan=updated.months;yearPlanMonthOptions(updated,"mentorPlanMonth");renderMentorPlanMonth();if(updated.approved)await saveMentorYearPlan(updated);
+  entry.answer="Updated the Class "+grade+" yearly planner for "+startYear+"–"+(startYear+1)+". "+(updated.provisional?"The plan is marked provisional; verify the subject combination and syllabus before publishing. ":"")+(updated.approved?"The published student plan has also been synced.":"The draft is ready; publish it from the Yearly Planner tab when satisfied.");renderAIChat("mentor");saveAIChatHistory("mentor",history).catch(()=>{});output.textContent="Yearly planner updated."; 
+ }catch(error){entry.answer=error.message||"Could not update the yearly planner.";renderAIChat("mentor");saveAIChatHistory("mentor",history).catch(()=>{});output.textContent=entry.answer;}
 }
 
 function mentorStore(key,value,remember){
@@ -1617,8 +1616,7 @@ async function openMentorStudentWorkspace(id){
   activeYearPlan=plan;currentYearlyPlan=plan.months||[];
   const yearField=document.getElementById("plannerYear");if(yearField&&plan.startYear)yearField.value=plan.startYear;
   const gradeField=document.getElementById("plannerGrade");if(gradeField)gradeField.value="Class "+plan.grade;
-  const chapterField=document.getElementById("plannerChapterList");if(chapterField&&Array.isArray(plan.subjects))chapterField.value=plan.subjects.map(s=>s.name+": "+(s.topics||[]).join("; ")).join("\n");
-  const grammarField=document.getElementById("plannerGrammarList");if(grammarField&&Array.isArray(plan.grammar))grammarField.value=plan.grammar.map(s=>s.name+": "+(s.topics||[]).join("; ")).join("\n");
+  const typeField=document.getElementById("plannerType");if(typeField&&plan.type)typeField.value=plan.type;
   yearPlanMonthOptions(plan,"mentorPlanMonth");renderMentorPlanMonth();
   renderMentorSubmissionInbox();
   const message=document.getElementById("plannerMessage");if(message)message.textContent="Loaded the published planner. Edit any task and publish again to update the student's view.";
