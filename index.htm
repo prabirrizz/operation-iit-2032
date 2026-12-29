@@ -378,11 +378,13 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
  <div id="planner" class="student-tab hidden section">
   <div class="panel">
    <h2>MY YEARLY PLANNER</h2>
-   <p class="muted">Choose any month to see every date in order. Each date contains every subject, with space to write the topic or task and tick it when completed.</p>
+   <p class="muted">Your verified class controls this planner. Subjects are saved separately for each class, so changing class never mixes another class's planner.</p>
+   <p id="dailyPlannerClass" class="notice">Verified class will appear here.</p>
    <label for="plannerMonthPicker">SELECT MONTH</label>
    <input id="plannerMonthPicker" type="month">
    <label for="plannerSubjectsInput">YOUR SUBJECTS (separate each subject with a comma)</label>
-   <textarea id="plannerSubjectsInput" rows="3" placeholder="Mathematics, Science, English, Social Science, Hindi, Sanskrit">Mathematics, Science, English, Social Science, Hindi, Sanskrit</textarea>
+   <textarea id="plannerSubjectsInput" rows="3" placeholder="Subjects for your verified class, separated by commas"></textarea>
+   <button type="button" class="secondary wide" onclick="loadPlannerSubjectsForVerifiedClass()">LOAD VERIFIED CLASS SUBJECTS</button>
    <button type="button" class="primary wide" onclick="renderDailyYearPlanner()">SHOW DAILY PLANNER</button>
    <p id="dailyPlannerStatus" class="notice" aria-live="polite">Choose a month and show your date-wise planner.</p>
    <div id="yearPlan" class="daily-planner"></div>
@@ -577,20 +579,19 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <p id="addStudentMessage" class="notice" aria-live="polite"></p>
   <h3>CONNECTED STUDENTS</h3>
   <div id="mentorConnectedStudents" class="task">Your linked students will appear here.</div>
+  <hr style="border-color:var(--border)">
+  <h3>DELETE MENTOR ACCOUNT</h3>
+  <p class="small muted">Permanently delete your mentor account and remove its mentor connections. Connected student accounts will not be deleted.</p>
+  <input id="mentorDeleteConfirm" placeholder="Type DELETE to confirm" autocomplete="off">
+  <button class="secondary wide" onclick="deleteCurrentAccount('mentor')">PERMANENTLY DELETE MENTOR ACCOUNT</button>
+  <p id="mentorDeleteStatus" class="notice" aria-live="polite"></p>
  </div>
  <div id="mentorPlan" class="mentor-tab panel hidden">
  <h2>YEARLY ACADEMIC PLANNER</h2>
  <p class="muted">Create a detailed AI-powered April–March academic programme with distinct monthly syllabus targets, teaching, practice and assessments.</p>
 
- <label>STUDENT CLASS</label>
- <select id="plannerGrade">
-  <option value="7">Class 7</option>
-  <option value="8">Class 8</option>
-  <option value="9">Class 9</option>
-  <option value="10">Class 10</option>
-  <option value="11">Class 11</option>
-  <option value="12">Class 12</option>
- </select>
+ <label>VERIFIED STUDENT CLASS</label>
+ <input id="plannerGrade" readonly value="" placeholder="Select a connected student first">
 
  <label>PREPARATION TYPE</label>
  <select id="plannerType">
@@ -729,6 +730,11 @@ footer{text-align:center;color:#68735e;padding:25px;font-size:11px}
   <p class="notice">Share this code only with your authorised mentor. Keep it private.</p>
   <h3>ACCOUNT</h3>
   <button class="ghost wide" onclick="studentLogout()">LOG OUT</button>
+  <h3>DELETE ACCOUNT</h3>
+  <p class="small muted">Permanently delete your student account and associated profile. This cannot be undone.</p>
+  <input id="studentDeleteConfirm" placeholder="Type DELETE to confirm" autocomplete="off">
+  <button class="secondary wide" onclick="deleteCurrentAccount('student')">PERMANENTLY DELETE STUDENT ACCOUNT</button>
+  <p id="studentDeleteStatus" class="notice" aria-live="polite"></p>
  </div>
 </div>
 
@@ -937,67 +943,72 @@ function updateProgress(){
  document.getElementById("taskCount").textContent=done;
 }
 
-function plannerMonthKey(month){return "oii_daily_planner_"+month;}
-function plannerReadMonth(month){
- try{return JSON.parse(localStorage.getItem(plannerMonthKey(month))||"{}")||{};}catch(e){return {};}
+function plannerVerifiedClass(){
+ const grade=Number(localStorage.getItem("student_grade")||studentGradeValue);
+ return Number.isInteger(grade)&&grade>=7&&grade<=12?grade:null;
 }
-function plannerSaveEntry(month,date,subject,field,value){
- const data=plannerReadMonth(month);
+function plannerSubjectStorageKey(grade){return "oii_planner_subjects_class_"+grade;}
+function plannerSubjectsForClass(grade){
+ const key=plannerSubjectStorageKey(grade);
+ const saved=localStorage.getItem(key);
+ if(saved){try{const list=JSON.parse(saved);if(Array.isArray(list))return list.join(", ");}catch(e){}}
+ return grade>=11?"English, Mathematics, Physics, Chemistry (edit to match your registered stream)":"Mathematics, Science, English, Social Science, Hindi, Sanskrit";
+}
+function plannerMonthKey(month,grade){return "oii_daily_planner_class_"+grade+"_"+month;}
+function plannerReadMonth(month,grade){
+ try{return JSON.parse(localStorage.getItem(plannerMonthKey(month,grade))||"{}")||{};}catch(e){return {};}
+}
+function plannerSaveEntry(month,grade,date,subject,field,value){
+ const data=plannerReadMonth(month,grade);
  if(!data[date])data[date]={};
  if(!data[date][subject])data[date][subject]={topic:"",done:false};
  data[date][subject][field]=value;
- localStorage.setItem(plannerMonthKey(month),JSON.stringify(data));
+ localStorage.setItem(plannerMonthKey(month,grade),JSON.stringify(data));
+}
+function loadPlannerSubjectsForVerifiedClass(){
+ const grade=plannerVerifiedClass(),box=document.getElementById("plannerSubjectsInput"),status=document.getElementById("dailyPlannerStatus");
+ if(!grade){status.textContent="Could not read verified class. Sign in again.";return;}
+ box.value=plannerSubjectsForClass(grade);
+ status.textContent="Loaded the subject list saved for Class "+grade+". Edit it to match the student's registered subjects, then show the planner.";
 }
 function renderDailyYearPlanner(){
- const picker=document.getElementById("plannerMonthPicker");
- const subjectBox=document.getElementById("plannerSubjectsInput");
- const root=document.getElementById("yearPlan");
- const status=document.getElementById("dailyPlannerStatus");
+ const picker=document.getElementById("plannerMonthPicker"),subjectBox=document.getElementById("plannerSubjectsInput"),root=document.getElementById("yearPlan"),status=document.getElementById("dailyPlannerStatus"),classLabel=document.getElementById("dailyPlannerClass");
  if(!picker||!subjectBox||!root)return;
- const month=picker.value;
- if(!/^\d{4}-\d{2}$/.test(month)){status.textContent="Please choose a month first.";return;}
+ const grade=plannerVerifiedClass();
+ if(!grade){status.textContent="Your verified class could not be found. Please sign out and verify your student account again.";root.replaceChildren();return;}
+ classLabel.textContent="VERIFIED CLASS "+grade+" · Your subjects and daily entries are stored separately for Class "+grade+".";
  const subjects=[...new Set(subjectBox.value.split(",").map(x=>x.trim()).filter(Boolean))];
  if(!subjects.length){status.textContent="Enter at least one subject, separated by commas.";return;}
- const [year,monthNumber]=month.split("-").map(Number);
- const daysInMonth=new Date(year,monthNumber,0).getDate();
- const saved=plannerReadMonth(month);
+ localStorage.setItem(plannerSubjectStorageKey(grade),JSON.stringify(subjects));
+ const month=picker.value;
+ if(!/^\\d{4}-\\d{2}$/.test(month)){status.textContent="Please choose a month first.";return;}
+ const [year,monthNumber]=month.split("-").map(Number),daysInMonth=new Date(year,monthNumber,0).getDate(),saved=plannerReadMonth(month,grade);
  root.replaceChildren();
- const heading=document.createElement("h3");
- heading.textContent=new Date(year,monthNumber-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"});
- root.appendChild(heading);
+ const heading=document.createElement("h3");heading.textContent="Class "+grade+" · "+new Date(year,monthNumber-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"});root.appendChild(heading);
  for(let day=1;day<=daysInMonth;day++){
-  const dateKey=month+"-"+String(day).padStart(2,"0");
-  const date=new Date(year,monthNumber-1,day);
-  const card=document.createElement("section");card.className="daily-date-card";
+  const dateKey=month+"-"+String(day).padStart(2,"0"),date=new Date(year,monthNumber-1,day),card=document.createElement("section");card.className="daily-date-card";
   const dateHead=document.createElement("div");dateHead.className="daily-date-heading";
-  const dateTitle=document.createElement("strong");
-  dateTitle.textContent=date.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
-  const dateNumber=document.createElement("span");dateNumber.className="daily-date-number";dateNumber.textContent=String(day).padStart(2,"0");
-  dateHead.append(dateTitle,dateNumber);card.appendChild(dateHead);
+  const dateTitle=document.createElement("strong");dateTitle.textContent=date.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
+  const dateNumber=document.createElement("span");dateNumber.className="daily-date-number";dateNumber.textContent=String(day).padStart(2,"0");dateHead.append(dateTitle,dateNumber);card.appendChild(dateHead);
   subjects.forEach(subject=>{
-   const existing=saved[dateKey]?.[subject]||{};
-   const row=document.createElement("div");row.className="daily-subject-row";
+   const existing=saved[dateKey]?.[subject]||{},row=document.createElement("div");row.className="daily-subject-row";
    const label=document.createElement("label");label.className="daily-subject-name";
-   const check=document.createElement("input");check.type="checkbox";check.checked=!!existing.done;
-   check.setAttribute("aria-label","Mark "+subject+" complete for "+dateTitle.textContent);
-   check.addEventListener("change",()=>plannerSaveEntry(month,dateKey,subject,"done",check.checked));
-   const name=document.createElement("span");name.textContent=subject;
-   label.append(check,name);
-   const topic=document.createElement("input");topic.type="text";topic.className="daily-topic-input";
-   topic.placeholder="Add today's "+subject+" topic / task";
-   topic.value=existing.topic||"";
-   topic.addEventListener("change",()=>plannerSaveEntry(month,dateKey,subject,"topic",topic.value));
+   const check=document.createElement("input");check.type="checkbox";check.checked=!!existing.done;check.setAttribute("aria-label","Mark "+subject+" complete for "+dateTitle.textContent);
+   check.addEventListener("change",()=>plannerSaveEntry(month,grade,dateKey,subject,"done",check.checked));
+   const name=document.createElement("span");name.textContent=subject;label.append(check,name);
+   const topic=document.createElement("input");topic.type="text";topic.className="daily-topic-input";topic.placeholder="Add today's "+subject+" topic / task";topic.value=existing.topic||"";
+   topic.addEventListener("change",()=>plannerSaveEntry(month,grade,dateKey,subject,"topic",topic.value));
    row.append(label,topic);card.appendChild(row);
   });
   root.appendChild(card);
  }
- status.textContent=daysInMonth+" dates loaded. Every subject appears under every date; ticks and topic notes save on this device.";
+ status.textContent="Class "+grade+" · "+daysInMonth+" dates loaded. Every listed subject appears under every date.";
 }
 function buildPlanner(){
- const picker=document.getElementById("plannerMonthPicker");
- if(picker&&!picker.value){
-  const now=new Date();picker.value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
- }
+ const picker=document.getElementById("plannerMonthPicker"),subjects=document.getElementById("plannerSubjectsInput");
+ if(picker&&!picker.value){const now=new Date();picker.value=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");}
+ const grade=plannerVerifiedClass();
+ if(subjects&&grade)subjects.value=plannerSubjectsForClass(grade);
  renderDailyYearPlanner();
 }
 function markAttendance(){
@@ -1311,6 +1322,11 @@ function getMentorStudents(){
   if(fallback)switchMentorStudent(fallback);
  }
 }
+function syncMentorPlannerVerifiedClass(){
+ const grade=Number(mentorRead("mentor_student_class")||localStorage.getItem("mentor_student_class")||"");
+ const field=document.getElementById("plannerGrade");
+ if(field)field.value=grade>=7&&grade<=12?"Class "+grade:"Select a connected student first";
+}
 function switchMentorStudent(id){
   const student=getMentorStudents().find(s=>s.id===id);if(!student)return;
   const remember=localStorage.getItem("mentor_refresh_token")!==null;mentorStore("mentor_selected_student_id",student.id,remember);mentorStore("mentor_selected_student_class",String(student.currentClass||"—"),remember);
@@ -1376,6 +1392,26 @@ function mentorTab(id,button){
  document.querySelectorAll("#mentorDashboard .nav button").forEach(x=>x.classList.remove("active"));
  if(button)button.classList.add("active");
   if(id==="mentorAI")openAIWorkspace("mentor");
+ if(id==="mentorPlan")syncMentorPlannerVerifiedClass();
+}
+async function deleteCurrentAccount(mode){
+ const isMentor=mode==="mentor",field=document.getElementById(isMentor?"mentorDeleteConfirm":"studentDeleteConfirm"),status=document.getElementById(isMentor?"mentorDeleteStatus":"studentDeleteStatus"),token=isMentor?(mentorRead("mentor_access_token")||""):(localStorage.getItem("student_access_token")||"");
+ if(!field||field.value.trim()!=="DELETE"){status.textContent='Type DELETE exactly to confirm permanent account deletion.';return;}
+ if(!token){status.textContent="Your sign-in session is missing. Please sign in again.";return;}
+ if(!confirm("Permanently delete this "+mode+" account? This cannot be undone."))return;
+ status.textContent="Verifying account and processing deletion...";
+ try{
+  const response=await fetch("/api/delete-account",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({confirmation:"DELETE",mode})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Account deletion failed.");
+  status.textContent="Account deleted. Signing out...";
+  if(isMentor){
+   ["mentor_access_token","mentor_refresh_token","mentor_email","mentor_student_id","mentor_student_class","mentor_selected_student_id","mentor_selected_student_class"].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});
+  }else{
+   ["student_access_token","student_refresh_token","student_access_code","student_name","student_email","student_grade"].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});
+  }
+  setTimeout(()=>show("home"),700);
+ }catch(error){status.textContent=error.message||"Account deletion failed. Your account has not been signed out.";}
 }
 function studentLogout(){
  localStorage.removeItem("student_access_token");
