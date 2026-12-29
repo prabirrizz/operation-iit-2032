@@ -200,7 +200,7 @@ PERSONALITY AND SCOPE:
 - Respond normally to greetings, thanks, jokes, simple check-ins and friendly small talk. Never answer a greeting with a scope warning.
 - Your main purpose is school subjects, learning, homework explanations, curriculum, academic skills, examinations, revision, study planning and mentor planning.
 - If a request is clearly unrelated to learning, briefly and kindly say you are mainly designed for study help, then invite the student to ask a school or planning question. Do not sound stern, robotic or scolding.
-${taskInstructions}
+${taskInstructions}${learnCbseContext}
 
 STUDENT CONTEXT:
 Class: ${grade}
