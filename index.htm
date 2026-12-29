@@ -270,6 +270,7 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
 .planner-add-task:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:600px){.mentor-plan-edit-row{grid-template-columns:1fr}.mentor-plan-edit-row button{justify-self:start}}
 
+.planner-show-work{display:block;margin-top:9px;padding:8px 11px;font-size:10px}.planner-review-state{display:block;margin-top:7px;color:var(--gold);font-size:12px;font-weight:700}.planner-submitted-work{white-space:pre-wrap;overflow-wrap:anywhere;background:#101710;border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;font-size:13px;line-height:1.55;color:var(--text)}
 </style>
 </head>
 <body>
@@ -625,6 +626,9 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
   <select id="mentorPlanMonth" onchange="renderMentorPlanMonth()"></select>
  </div>
  <div id="yearlyPlanOutput" class="daily-planner"></div>
+ <h3>STUDENT WORK · REVIEW INBOX <span id="plannerSubmissionCount" class="badge">0 pending</span></h3>
+ <p class="muted small">Submissions from the selected student appear here. Approve completed work or request changes with feedback.</p>
+ <div id="plannerSubmissionInbox" class="daily-planner"></div>
  <button type="button" class="primary wide" onclick="publishYearlyPlan()">PUBLISH / SAVE CHANGES FOR STUDENT</button>
  <p class="small muted">Only the mentor can edit the plan. After publishing, the student's planner refreshes from this shared version.</p>
 </div>
@@ -1013,7 +1017,13 @@ function renderStudentYearPlanner(){
    const textWrap=document.createElement("span");textWrap.className="planner-task-copy";
    const subject=document.createElement("strong");subject.textContent=task.subject||"Study";
    const detail=document.createElement("span");detail.textContent=task.title||"Study task";
-   textWrap.append(subject,detail);row.append(check,textWrap);card.appendChild(row);
+   textWrap.append(subject,detail);
+   const submission=getYearPlanSubmissions()[key];
+   const submit=document.createElement("button");submit.type="button";submit.className="secondary planner-show-work";submit.textContent=submission?(submission.status==="approved"?"MENTOR APPROVED":submission.status==="changes"?"RESUBMIT WORK":"VIEW SUBMISSION"):"SHOW YOUR WORK";
+   submit.addEventListener("click",()=>openYearPlanSubmission(day.date,index,task));
+   textWrap.appendChild(submit);
+   if(submission){const state=document.createElement("small");state.className="planner-review-state";state.textContent=submission.status==="approved"?"✓ Approved by mentor":submission.status==="changes"?"Changes requested: "+(submission.feedback||"Please review the feedback."):"Waiting for mentor review";textWrap.appendChild(state);}
+   row.append(check,textWrap);card.appendChild(row);
   });
   root.appendChild(card);
  });
@@ -1035,6 +1045,54 @@ async function saveStudentPlanProgress(date,index,done){
    const data=await response.json();if(!response.ok)throw new Error(data.error||"Progress sync failed.");
   }catch(error){const status=document.getElementById("dailyPlannerStatus");if(status)status.textContent="Saved on this device. Cloud sync will retry when available.";}
  }
+}
+function getYearPlanSubmissions(){try{return JSON.parse(localStorage.getItem("oii_year_plan_submissions")||"{}")||{};}catch(e){return {};}}
+async function saveYearPlanSubmissions(submissions,role){
+ const token=workspaceToken(role);if(!token)throw new Error("Please sign in again.");
+ const body={data:{yearPlanSubmissions:submissions}};
+ if(role==="mentor"){const studentId=mentorRead("mentor_selected_student_id")||mentorRead("mentor_student_id");if(!studentId)throw new Error("Select a connected student first.");body.student_id=studentId;}
+ const response=await fetch("/api/student-workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not save the work submission.");
+ localStorage.setItem("oii_year_plan_submissions",JSON.stringify(submissions));
+}
+async function openYearPlanSubmission(date,index,task){
+ const key=date+"__"+index,submissions=getYearPlanSubmissions(),existing=submissions[key];
+ if(existing&&existing.status==="approved"){alert("Your mentor has approved this work.");return;}
+ const answer=prompt("Show your work for "+task.subject+" — "+task.title+".\n\nType your solution, explanation, or what you completed:");
+ if(answer===null)return;if(!answer.trim()){alert("Please enter your work before submitting.");return;}
+ submissions[key]={date,index,subject:task.subject,title:task.title,work:answer.trim(),status:"pending",submittedAt:new Date().toISOString(),feedback:""};
+ const status=document.getElementById("dailyPlannerStatus");if(status)status.textContent="Submitting your work to your mentor…";
+ try{await saveYearPlanSubmissions(submissions,"student");renderStudentYearPlanner();if(status)status.textContent="Your work has been sent. Your mentor will see a notification in Mentor Access → Yearly Planner.";}
+ catch(error){if(status)status.textContent=error.message||"Could not submit your work. Please try again.";}
+}
+function renderMentorSubmissionInbox(){
+ const root=document.getElementById("plannerSubmissionInbox"),badge=document.getElementById("plannerSubmissionCount");if(!root)return;
+ const submissions=getYearPlanSubmissions(),entries=Object.entries(submissions),pending=entries.filter(([,item])=>item.status==="pending").length;
+ if(badge)badge.textContent=pending+" pending";root.replaceChildren();
+ if(!entries.length){root.textContent="No student work has been submitted yet.";return;}
+ entries.sort((a,b)=>String(b[1].submittedAt||"").localeCompare(String(a[1].submittedAt||"")));
+ entries.forEach(([key,item])=>{
+  const card=document.createElement("section");card.className="daily-date-card";
+  const heading=document.createElement("strong");heading.textContent=item.subject+" · "+formatPlanDate(item.date);
+  const topic=document.createElement("p");topic.className="small muted";topic.textContent=item.title;
+  const state=document.createElement("p");state.className="planner-review-state";state.textContent=item.status==="approved"?"✓ Approved":item.status==="changes"?"Changes requested":"NEW · Waiting for your review";
+  const work=document.createElement("pre");work.className="planner-submitted-work";work.textContent=item.work||"(No written work attached)";
+  card.append(heading,topic,state,work);
+  if(item.feedback){const feedback=document.createElement("p");feedback.className="small";feedback.textContent="Previous feedback: "+item.feedback;card.appendChild(feedback);}
+  if(item.status!=="approved"){const actions=document.createElement("div");actions.className="input-tools";
+   const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="APPROVE WORK";approve.addEventListener("click",()=>reviewYearPlanSubmission(key,"approved"));
+   const changes=document.createElement("button");changes.type="button";changes.className="secondary";changes.textContent="REQUEST CHANGES";changes.addEventListener("click",()=>reviewYearPlanSubmission(key,"changes"));
+   actions.append(approve,changes);card.appendChild(actions);}
+  root.appendChild(card);
+ });
+}
+async function reviewYearPlanSubmission(key,status){
+ const submissions=getYearPlanSubmissions(),item=submissions[key];if(!item)return;let feedback="";
+ if(status==="changes"){feedback=prompt("Explain what the student should improve or resubmit:")||"";if(!feedback.trim())return;}
+ item.status=status;item.feedback=feedback.trim();item.reviewedAt=new Date().toISOString();
+ const message=document.getElementById("plannerMessage");if(message)message.textContent="Saving mentor review…";
+ try{await saveYearPlanSubmissions(submissions,"mentor");renderMentorSubmissionInbox();if(message)message.textContent=status==="approved"?"Work approved. The student will see the approval in their planner.":"Feedback sent. The student can revise and resubmit the work.";}
+ catch(error){item.status="pending";if(message)message.textContent=error.message||"Could not save the review.";}
 }
 function buildPlanner(){renderStudentYearPlanner();}
 function plannerMonthDates(startYear){
@@ -1513,6 +1571,7 @@ function switchMentorStudent(id){
   const chapterField=document.getElementById("plannerChapterList");if(chapterField&&Array.isArray(plan.subjects))chapterField.value=plan.subjects.map(s=>s.name+": "+(s.topics||[]).join("; ")).join("\n");
   const grammarField=document.getElementById("plannerGrammarList");if(grammarField&&Array.isArray(plan.grammar))grammarField.value=plan.grammar.map(s=>s.name+": "+(s.topics||[]).join("; ")).join("\n");
   yearPlanMonthOptions(plan,"mentorPlanMonth");renderMentorPlanMonth();
+  renderMentorSubmissionInbox();
   const message=document.getElementById("plannerMessage");if(message)message.textContent="Loaded the published planner. Edit any task and publish again to update the student's view.";
  }
  async function addMentorStudent(){
@@ -1686,6 +1745,7 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
    if(Object.keys(checklist).length)data.checklist=checklist;
    if(Object.keys(attendance).length)data.attendance=attendance;
    try{const plannerProgress=JSON.parse(localStorage.getItem("oii_yearly_plan_progress")||"{}");if(Object.keys(plannerProgress).length)data.plannerProgress=plannerProgress;}catch(e){}
+   try{const submissions=JSON.parse(localStorage.getItem("oii_year_plan_submissions")||"{}");if(Object.keys(submissions).length)data.yearPlanSubmissions=submissions;}catch(e){}
   }
   if(role==="mentor"){
    const plan=localStorage.getItem(mentorStudentStorageKey("mentor_yearly_plan"));
@@ -1707,6 +1767,7 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
    if(role==="student"){
     for(const field of ["checklist","attendance"]){if(data[field]&&typeof data[field]==="object")for(const [key,value] of Object.entries(data[field]))localStorage.setItem(key,String(value));}
     if(data.plannerProgress&&typeof data.plannerProgress==="object")localStorage.setItem("oii_yearly_plan_progress",JSON.stringify(data.plannerProgress));
+    if(data.yearPlanSubmissions&&typeof data.yearPlanSubmissions==="object")localStorage.setItem("oii_year_plan_submissions",JSON.stringify(data.yearPlanSubmissions));
    }
    if(Array.isArray(data.aiChats)){
     const chatKey=role==="mentor"?"oii_lib_ai_mentor":"oii_lib_ai_student";
@@ -1746,6 +1807,7 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
     const label=document.getElementById("mentorActiveStudentLabel");
     if(label)label.textContent="Shared workspace synced · Class "+(result.currentClass||"—");
     const plan=result.data?.yearlyPlan;if(plan)renderSavedMentorPlan(plan);
+    renderMentorSubmissionInbox();
    }else{
     if(typeof buildChecklist==="function")buildChecklist();
     if(typeof buildPlanner==="function")buildPlanner();
