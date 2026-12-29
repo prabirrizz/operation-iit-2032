@@ -1865,9 +1865,11 @@ async function generateSchoolChapterPack(role){
  }
  const mode=student?"student":"mentor";
  const stream=grade>=11?(localStorage.getItem("student_stream")||"Not selected"):"";
- const prompt="Create an original, accurate, age-appropriate CBSE-aligned chapter study pack for Class "+grade+", subject "+subject+", chapter titled '"+chapter+"'. Do not reproduce or imitate copyrighted textbook passages. Do not invent chapter-specific facts if the title is ambiguous; clearly say what needs confirmation. Organise the response with: chapter overview, learning objectives, key concepts explained simply, important terms or formulas, two worked examples where appropriate, common mistakes, 8 practice questions of mixed difficulty, answers with brief reasoning, and a quick revision checklist. Make it useful as original supplementary learning material, not as a replacement or copy of the textbook.";
- status.textContent="Creating your in-site chapter study pack...";
- output.textContent="Preparing the explanation, examples and practice questions...";
+ const prompt="Create comprehensive ORIGINAL in-site study notes for Class "+grade+", subject "+subject+", chapter '"+chapter+"'. Use LearnCBSE only as a topic-alignment reference if you know the chapter; do not copy, quote, or reconstruct its text or any textbook chapter. Do not claim to have fetched LearnCBSE if you have not. Explain the chapter in your own words with: chapter purpose, learning objectives, detailed section-by-section explanations, definitions, key terms, formulas or dates where relevant, worked examples, diagrams described in words, common misconceptions, real-life applications and a short revision summary. Keep it substantial enough for a student to learn from inside this site. If the title is ambiguous or facts are uncertain, say so instead of inventing details.";
+ status.textContent="Creating original in-site chapter notes...";
+ output.textContent="Preparing the chapter explanation and key concepts...";
+ const learnLink=document.getElementById(prefix+"LearnCBSELink");
+ if(learnLink)learnLink.href="https://www.learncbse.in/?s="+encodeURIComponent("Class "+grade+" "+subject+" "+chapter);
  try{
   const response=await fetch("/api/study-ai",{
    method:"POST",
@@ -1882,6 +1884,34 @@ async function generateSchoolChapterPack(role){
   output.textContent="";
   status.textContent=error.message||"Could not generate the chapter study pack. Please try again.";
  }
+}
+async function generateChapterExercises(role){
+ const student=role==='student',prefix=student?'student':'mentor',grade=Number(document.getElementById(prefix+'TextbookClass')?.value),subject=document.getElementById(prefix+'TextbookSubject')?.value||'',chapter=document.getElementById(prefix+'TextbookChapter')?.value.trim()||'';
+ const status=document.getElementById(prefix+'ExerciseStatus'),root=document.getElementById(prefix+'ChapterExercises'),token=workspaceToken(role);
+ if(!token){status.textContent='Please sign in again.';return;} if(!Number.isInteger(grade)||grade<7||grade>12||!subject||!chapter){status.textContent='Select class, subject and chapter first.';return;}
+ status.textContent='Creating three original exercise sets...';root.replaceChildren();
+ try{
+  const response=await fetch('/api/study-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({task:'chapter_exercises',message:'Subject: '+subject+'; chapter: '+chapter,grade,subject,mode:role,stream:grade>=11?(localStorage.getItem('student_stream')||''):''})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not create exercises.');
+  let parsed;try{parsed=JSON.parse(String(data.answer||'').replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,''));}catch{throw new Error('The exercise generator returned an unreadable format. Please try again.');}
+  if(!Array.isArray(parsed.sets)||parsed.sets.length!==3)throw new Error('The exercise sets were incomplete. Please try again.');
+  parsed.sets.forEach((set,setIndex)=>{
+   const card=document.createElement('section');card.className='task';const heading=document.createElement('h3');heading.textContent=set.title||('Exercise '+(setIndex+1));card.appendChild(heading);
+   (set.questions||[]).forEach((q,qIndex)=>{const label=document.createElement('label');label.textContent=(qIndex+1)+'. '+String(q.question||'Question');const answer=document.createElement('textarea');answer.rows=2;answer.dataset.questionId=String(q.id||qIndex+1);answer.placeholder='Write your answer here...';card.append(label,answer);});
+   const check=document.createElement('button');check.type='button';check.className='primary';check.textContent='CHECK THIS EXERCISE';check.addEventListener('click',()=>checkChapterExercise(role,set,card,grade,subject,chapter));card.appendChild(check);root.appendChild(card);
+  });
+  status.textContent='Three exercise sets are ready. Complete them in order or choose the level you want to practise.';
+ }catch(error){status.textContent=error.message||'Exercise generation failed.';}
+}
+async function checkChapterExercise(role,set,card,grade,subject,chapter){
+ const status=document.getElementById((role==='student'?'student':'mentor')+'ExerciseStatus'),questions=[...card.querySelectorAll('textarea')].map((field,index)=>({question:set.questions?.[index]?.question||'',answer:field.value.trim()}));
+ if(questions.some(item=>!item.answer)){status.textContent='Answer every question in this exercise before checking it.';return;}
+ const token=workspaceToken(role);status.textContent='Checking your answers...';
+ try{
+  const prompt='Check this student exercise for Class '+grade+', '+subject+', chapter '+chapter+'. Exercise: '+(set.title||'Practice')+'.\n'+questions.map((q,i)=>(i+1)+'. '+q.question+'\nStudent answer: '+q.answer).join('\n\n')+'\nGive feedback for every answer, correct mistakes kindly, show a model answer where needed, and finish with a short improvement target.';
+  const response=await fetch('/api/study-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({message:prompt,grade,subject,mode:role})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not check answers.');
+  let feedback=card.querySelector('.exercise-feedback');if(!feedback){feedback=document.createElement('div');feedback.className='task ai-response exercise-feedback';card.appendChild(feedback);}feedback.innerHTML=formatAcademicReply(data.answer||'No feedback returned.');status.textContent='Answer review complete. Read the feedback and improve your responses.';
+ }catch(error){status.textContent=error.message||'Could not check your answers.';}
 }
 function renderLibraryViews(){
  const notes=libRead(LIB_KEYS.notes,[]),resources=libRead(LIB_KEYS.resources,[]);
