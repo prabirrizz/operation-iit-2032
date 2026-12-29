@@ -258,7 +258,7 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
 .planner-task-row{display:flex;align-items:flex-start;gap:12px;padding:13px 10px;margin:8px 0;border:1px solid var(--border);border-radius:11px;background:#111a10;cursor:pointer}
 .planner-task-row:hover{border-color:#71845a}
 .planner-task-row.is-complete{background:#1c2b19;border-color:#657e49}
-.planner-task-check{flex:0 0 22px;margin-top:2px!important}
+.planner-task-check{flex:0 0 22px;margin-top:2px!important}.planner-task-check-button{flex:0 0 auto;min-width:82px;padding:9px 10px;font-size:10px;border:1px solid var(--border);border-radius:9px;background:#26331f;color:var(--text);font-weight:800}.planner-task-check-button.done{background:#425b32;border-color:#829b62;color:#fff}
 .planner-task-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
 .planner-task-copy strong{color:var(--gold);font-size:13px}
 .planner-task-copy span{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
@@ -1005,10 +1005,10 @@ function renderStudentYearPlanner(){
   if(!day.tasks?.length){const rest=document.createElement("p");rest.className="small muted";rest.textContent="Buffer / independent reading / rest day";card.appendChild(rest);}
   (day.tasks||[]).forEach((task,index)=>{
    total++;const key=day.date+"__"+index,checked=!!progress[key];if(checked)done++;
-   const row=document.createElement("label");row.className="planner-task-row"+(checked?" is-complete":"");
-   const check=document.createElement("input");check.type="checkbox";check.className="planner-task-check";check.checked=checked;
-   check.setAttribute("aria-label","Mark "+task.subject+" — "+task.title+" complete");
-   check.addEventListener("change",()=>saveStudentPlanProgress(day.date,index,check.checked));
+   const row=document.createElement("div");row.className="planner-task-row"+(checked?" is-complete":"");
+   const check=document.createElement("button");check.type="button";check.className="planner-task-check-button "+(checked?"done":"");check.textContent=checked?"DONE ✓":"MARK DONE";
+   check.setAttribute("aria-label","Mark "+task.subject+" — "+task.title+" "+(checked?"incomplete":"complete"));
+   check.addEventListener("click",()=>saveStudentPlanProgress(day.date,index,!checked));
    const textWrap=document.createElement("span");textWrap.className="planner-task-copy";
    const subject=document.createElement("strong");subject.textContent=task.subject||"Study";
    const detail=document.createElement("span");detail.textContent=task.title||"Study task";
@@ -1874,12 +1874,17 @@ async function generateSchoolChapterPack(role){
   const response=await fetch("/api/study-ai",{
    method:"POST",
    headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-   body:JSON.stringify({message:prompt,grade,subject,stream,mode})
+   body:JSON.stringify({task:"chapter_pack",message:chapter,grade,subject,stream,mode})
   });
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||"The chapter study pack could not be generated.");
   output.innerHTML=formatAcademicReply(data.answer||"No study pack was returned.");
-  status.textContent="Your original chapter study pack is ready. Check the chapter details against the prescribed school textbook.";
+  if(Array.isArray(data.sources)&&data.sources.length){
+   const refs=document.createElement("div");refs.className="task";const title=document.createElement("strong");title.textContent="LEARNCBSE REFERENCES USED";refs.appendChild(title);
+   data.sources.forEach(source=>{if(!source.url)return;const link=document.createElement("p"),anchor=document.createElement("a");anchor.href=source.url;anchor.target="_blank";anchor.rel="noopener";anchor.textContent=source.title||"Open LearnCBSE source";link.appendChild(anchor);refs.appendChild(link);});
+   output.appendChild(refs);
+  }
+  status.textContent=data.sources?.length?"Original notes created with matching LearnCBSE references. Read the linked sources for the original material.":"Original notes created. No matching LearnCBSE page was found, so verify the chapter against your textbook.";
  }catch(error){
   output.textContent="";
   status.textContent=error.message||"Could not generate the chapter study pack. Please try again.";
@@ -1898,7 +1903,9 @@ async function generateChapterExercises(role){
   parsed.sets.forEach((set,setIndex)=>{
    const card=document.createElement('section');card.className='task';const heading=document.createElement('h3');heading.textContent=set.title||('Exercise '+(setIndex+1));card.appendChild(heading);
    (set.questions||[]).forEach((q,qIndex)=>{const label=document.createElement('label');label.textContent=(qIndex+1)+'. '+String(q.question||'Question');const answer=document.createElement('textarea');answer.rows=2;answer.dataset.questionId=String(q.id||qIndex+1);answer.placeholder='Write your answer here...';card.append(label,answer);});
-   const check=document.createElement('button');check.type='button';check.className='primary';check.textContent='CHECK THIS EXERCISE';check.addEventListener('click',()=>checkChapterExercise(role,set,card,grade,subject,chapter));card.appendChild(check);root.appendChild(card);
+   const doneKey='oii_chapter_exercise_done_'+grade+'_'+subject+'_'+chapter+'_'+setIndex+'_'+role;
+   const doneButton=document.createElement('button');doneButton.type='button';doneButton.className='secondary';doneButton.textContent=localStorage.getItem(doneKey)==='1'?'COMPLETED ✓':'MARK EXERCISE COMPLETE';doneButton.addEventListener('click',()=>{const done=localStorage.getItem(doneKey)==='1';localStorage.setItem(doneKey,done?'0':'1');doneButton.textContent=done?'MARK EXERCISE COMPLETE':'COMPLETED ✓';});
+   const check=document.createElement('button');check.type='button';check.className='primary';check.textContent='CHECK THIS EXERCISE';check.addEventListener('click',()=>checkChapterExercise(role,set,card,grade,subject,chapter));card.append(doneButton,check);root.appendChild(card);
   });
   status.textContent='Three exercise sets are ready. Complete them in order or choose the level you want to practise.';
  }catch(error){status.textContent=error.message||'Exercise generation failed.';}
