@@ -444,18 +444,6 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
   </div>
  </div>
 
- <div id="materials" class="student-tab hidden section">
-  <div class="panel">
-   <h2>STUDY MATERIAL LIBRARY</h2>
-   <div class="grid">
-    <div class="card"><h3>MENTOR UPLOADS</h3><p class="muted">Notes, PDFs, assignments and learning resources shared by your mentor.</p></div>
-    <div class="card"><h3>BUILT-IN LIBRARY</h3><p class="muted">Curated class-wise and subject-wise learning material.</p></div>
-    <div class="card"><h3>MY UPLOADS</h3><p class="muted">Your notes, solutions, projects and practice work.</p></div>
-   </div>
-   <p class="notice">File upload, storage and download connections still need backend implementation.</p>
-  </div>
- </div>
-
  <div id="studentNotes" class="student-tab hidden section">
   <div class="panel"><h2>STUDENT NOTES LIBRARY</h2>
    <p class="muted">Create notes with photos. Your mentor can review and correct your work. Mentor-owned notes remain read-only.</p>
@@ -488,8 +476,12 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
    <input id="studentTextbookChapter" placeholder="Enter the exact chapter title from your school book">
    <button class="primary wide" onclick="generateSchoolChapterPack('student')">OPEN CHAPTER STUDY PACK</button>
    <p id="studentTextbookStatus" class="notice" aria-live="polite">Select all three fields to begin.</p>
+   <div class="input-tools"><a id="studentLearnCBSELink" class="secondary tool-button" href="https://www.learncbse.in/" target="_blank" rel="noopener">OPEN LEARNCBSE REFERENCE</a></div>
    <div id="studentTextbookLinks" class="task ai-response" aria-live="polite"></div>
-   <p class="small">Study packs are original AI explanations, not scanned or copied textbook pages. Enter the exact chapter title so the explanation stays aligned with your book.</p>
+   <h3>ORIGINAL PRACTICE EXERCISES</h3><p class="small muted">Three levels of original questions. Write answers here and ask the AI tutor to review them.</p>
+   <button type="button" class="primary wide" onclick="generateChapterExercises('student')">GENERATE 3 EXERCISE SETS</button>
+   <p id="studentExerciseStatus" class="notice" aria-live="polite"></p><div id="studentChapterExercises"></div>
+   <p class="small">LearnCBSE is an external reference. This site creates original explanations and questions; it does not reproduce full copyrighted textbook chapters.</p>
   </div>
  </div>
  <div id="mentorLibrary" class="student-tab hidden section">
@@ -692,8 +684,11 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
   <input id="mentorTextbookChapter" placeholder="Enter the exact chapter title from the school book">
   <button class="primary wide" onclick="generateSchoolChapterPack('mentor')">OPEN CHAPTER STUDY PACK</button>
   <p id="mentorTextbookStatus" class="notice" aria-live="polite">Select all three fields to begin.</p>
+  <div class="input-tools"><a id="mentorLearnCBSELink" class="secondary tool-button" href="https://www.learncbse.in/" target="_blank" rel="noopener">OPEN LEARNCBSE REFERENCE</a></div>
   <div id="mentorTextbookLinks" class="task ai-response" aria-live="polite"></div>
-  <p class="small">Study packs are original AI explanations, not scanned or copied textbook pages. Verify chapter coverage against the student's prescribed book.</p>
+  <h3>ORIGINAL PRACTICE EXERCISES</h3><button type="button" class="primary wide" onclick="generateChapterExercises('mentor')">GENERATE 3 EXERCISE SETS</button>
+  <p id="mentorExerciseStatus" class="notice" aria-live="polite"></p><div id="mentorChapterExercises"></div>
+  <p class="small">LearnCBSE is an external reference. This site creates original explanations and questions; it does not reproduce full copyrighted textbook chapters.</p>
  </div>
  <div id="mentorAILibrary" class="mentor-tab panel hidden">
   <h2>AI LIBRARY · MENTOR REVIEW</h2><div id="mentorAISavedImages" class="ai-library-saved"></div><p class="muted">Create the shared AI resource, add a separate mentor customisation and review the student's version.</p>
@@ -1767,8 +1762,8 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
    if(role==="student"){
     for(const field of ["checklist","attendance"]){if(data[field]&&typeof data[field]==="object")for(const [key,value] of Object.entries(data[field]))localStorage.setItem(key,String(value));}
     if(data.plannerProgress&&typeof data.plannerProgress==="object")localStorage.setItem("oii_yearly_plan_progress",JSON.stringify(data.plannerProgress));
-    if(data.yearPlanSubmissions&&typeof data.yearPlanSubmissions==="object")localStorage.setItem("oii_year_plan_submissions",JSON.stringify(data.yearPlanSubmissions));
    }
+   if(data.yearPlanSubmissions&&typeof data.yearPlanSubmissions==="object")localStorage.setItem("oii_year_plan_submissions",JSON.stringify(data.yearPlanSubmissions));
    if(Array.isArray(data.aiChats)){
     const chatKey=role==="mentor"?"oii_lib_ai_mentor":"oii_lib_ai_student";
     localStorage.setItem(workspaceLocalKey(chatKey,role),JSON.stringify(data.aiChats));
