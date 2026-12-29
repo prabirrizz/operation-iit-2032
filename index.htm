@@ -914,6 +914,7 @@ function studentTab(id,button){
  document.querySelectorAll("#studentDashboard .nav button").forEach(x=>x.classList.remove("active"));
  if(button)button.classList.add("active");
  if(id==="studyai")openAIWorkspace("student");
+ if(id==="planner"){renderStudentYearPlanner();syncStudentWorkspace();}
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -1144,6 +1145,7 @@ function renderMentorPlanMonth(){
    if(!subject)return;
    const title=prompt("Chapter, grammar topic or study task:");
    if(!title)return;
+   if(day.tasks.some(task=>String(task.subject||"").trim().toLowerCase()===subject.trim().toLowerCase())){alert("This subject is already scheduled on this date. Choose another subject.");return;}
    day.tasks.push({subject:subject.trim(),title:title.trim(),kind:"mentor-added"});
    renderMentorPlanMonth();
   });
@@ -1165,7 +1167,7 @@ async function publishYearlyPlan(){
  if(!activeYearPlan){msg.textContent="Build a planner first.";return;}
  const taskCount=activeYearPlan.days.reduce((n,d)=>n+d.tasks.length,0);
  if(!taskCount){msg.textContent="Add at least one task before publishing.";return;}
- if(activeYearPlan.days.some(day=>day.tasks.length>3)){msg.textContent="A day cannot contain more than three subjects.";return;}
+ if(activeYearPlan.days.some(day=>day.tasks.length>3||new Set(day.tasks.map(task=>String(task.subject||"").trim().toLowerCase())).size!==day.tasks.length)){msg.textContent="Each day must contain no more than three different subjects. Remove duplicate subjects or extra tasks.";return;}
  activeYearPlan.approved=true;activeYearPlan.updatedAt=new Date().toISOString();
  msg.textContent="Publishing the shared planner…";
  try{await saveMentorYearPlan(activeYearPlan);msg.textContent="Published! The student can now view this exact planner in Student Mode. You can edit it here and publish changes again.";}
@@ -1494,7 +1496,9 @@ function switchMentorStudent(id){
   const label=document.getElementById("mentorActiveStudentLabel");if(label)label.textContent="Active workspace: Student "+index+" · Class "+(student.currentClass||"—")+" · Account "+String(student.id).slice(0,8);
   const profile=document.getElementById("mentorStudentProfile");if(profile)profile.textContent="Selected student · Class "+(student.currentClass||"—")+" · Account "+String(student.id).slice(0,8);
   const grade=document.getElementById("plannerGrade");if(grade&&Number(student.currentClass)>=7&&Number(student.currentClass)<=12)grade.value=String(student.currentClass);
-  currentYearlyPlan=[];const output=document.getElementById("yearlyPlanOutput");if(output)output.replaceChildren();
+  currentYearlyPlan=[];activeYearPlan=null;const output=document.getElementById("yearlyPlanOutput");if(output)output.replaceChildren();
+  const chapterField=document.getElementById("plannerChapterList");if(chapterField)chapterField.value="";
+  const grammarField=document.getElementById("plannerGrammarList");if(grammarField)grammarField.value="";
   const saved=localStorage.getItem(mentorStudentStorageKey("mentor_yearly_plan"));if(saved){try{const plan=JSON.parse(saved);if(plan&&Array.isArray(plan.months)){currentYearlyPlan=plan.months;renderSavedMentorPlan(plan);}}catch(e){}}
   renderLibraryViews();renderMentorStudents();syncMentorWorkspace();
  }
