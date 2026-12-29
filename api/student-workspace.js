@@ -150,7 +150,7 @@ export default async function handler(req, res) {
         }
         nextData[key] = clean;
       } else if (key === "plannerProgress" || key === "yearPlanSubmissions") {
-        if (role !== "student" || !value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length > 500) {
+        if ((key === "plannerProgress" && role !== "student") || !value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length > 500) {
           return res.status(400).json({ error: "Planner progress or submissions have an invalid format." });
         }
         if (key === "plannerProgress") {
