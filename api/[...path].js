@@ -1,17 +1,31 @@
+import verify from "../serverless-handlers/verify.js";
+import refresh from "../serverless-handlers/refresh.js";
+import register from "../serverless-handlers/register.js";
+import mentorStart from "../serverless-handlers/mentor-start.js";
+import mentorVerify from "../serverless-handlers/mentor-verify.js";
+import deleteAccount from "../serverless-handlers/delete-account.js";
+import mentorStudents from "../serverless-handlers/mentor-students.js";
+import educationalImage from "../serverless-handlers/educational-image.js";
+import mentorAddStudent from "../serverless-handlers/mentor-add-student.js";
+import studentLoginStart from "../serverless-handlers/student-login-start.js";
+import studentLoginVerify from "../serverless-handlers/student-login-verify.js";
+import studentWorkspace from "../serverless-handlers/student-workspace.js";
+import studyAi from "../serverless-handlers/study-ai.js";
+
 const handlers = {
-  "verify": () => import("../serverless-handlers/verify.js"),
-  "refresh": () => import("../serverless-handlers/refresh.js"),
-  "register": () => import("../serverless-handlers/register.js"),
-  "mentor-start": () => import("../serverless-handlers/mentor-start.js"),
-  "mentor-verify": () => import("../serverless-handlers/mentor-verify.js"),
-  "delete-account": () => import("../serverless-handlers/delete-account.js"),
-  "mentor-students": () => import("../serverless-handlers/mentor-students.js"),
-  "educational-image": () => import("../serverless-handlers/educational-image.js"),
-  "mentor-add-student": () => import("../serverless-handlers/mentor-add-student.js"),
-  "student-login-start": () => import("../serverless-handlers/student-login-start.js"),
-  "student-login-verify": () => import("../serverless-handlers/student-login-verify.js"),
-  "student-workspace": () => import("../serverless-handlers/student-workspace.js"),
-  "study-ai": () => import("../serverless-handlers/study-ai.js")
+  verify,
+  refresh,
+  register,
+  "mentor-start": mentorStart,
+  "mentor-verify": mentorVerify,
+  "delete-account": deleteAccount,
+  "mentor-students": mentorStudents,
+  "educational-image": educationalImage,
+  "mentor-add-student": mentorAddStudent,
+  "student-login-start": studentLoginStart,
+  "student-login-verify": studentLoginVerify,
+  "student-workspace": studentWorkspace,
+  "study-ai": studyAi
 };
 
 export default async function handler(req, res) {
@@ -29,13 +43,12 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Invalid API route." });
   }
 
-  const load = handlers[route];
-  if (!load) return res.status(404).json({ error: "API route not found.", route });
+  const endpoint = handlers[route];
+  if (!endpoint) return res.status(404).json({ error: "API route not found.", route });
   try {
-    const mod = await load();
-    return await mod.default(req, res);
+    return await endpoint(req, res);
   } catch (error) {
-    console.error("API dispatcher error:", route, error);
+    console.error("API handler error:", route, error);
     return res.status(500).json({ error: "Internal server error." });
   }
 }
