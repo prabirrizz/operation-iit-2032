@@ -1146,9 +1146,7 @@ function renderStudentYearPlanner(){
  const pct=allTasks?Math.round(allDone/allTasks*100):0;
  const summary=document.getElementById("studentPlanProgress");if(summary)summary.textContent=allDone+" of "+allTasks+" yearly tasks completed · "+pct+"% overall · "+monthDone+"/"+monthTasks+" this month";
  const bar=document.getElementById("studentPlanProgressBar");if(bar)bar.style.width=pct+"%";
- const calendarButton=document.getElementById("studentPlanCalendarButton"),listButton=document.getElementById("studentPlanListButton");
- if(calendarButton)calendarButton.classList.toggle("active",studentPlannerView==="calendar");if(listButton)listButton.classList.toggle("active",studentPlannerView==="list");
- const addTaskControls=(card,day)=>{
+  const addTaskControls=(card,day)=>{
   (day.tasks||[]).forEach((task,index)=>{
    const key=day.date+"__"+index,checked=!!progress[key],submission=submissions[key];
    const row=document.createElement("div");row.className="planner-task-row"+(checked?" is-complete":"");
