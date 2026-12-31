@@ -425,7 +425,6 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
    <div id="syllabusSources" class="task"></div>
    <p class="notice">Choose only subjects offered by your school. For Classes 11–12, use the correct subject combination and subject codes. Confirm chapter coverage against your school’s session-specific list.</p>
   </div>
-  <div class="panel"><h3>YOUR PROGRESS CHECKLIST</h3><p class="muted">Track topics as you study.</p><div id="checklist"></div></div>
  </div>
 
  <div id="planner" class="student-tab hidden section">
@@ -433,6 +432,8 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
    <div class="eyebrow">SHARED ACADEMIC ROADMAP</div>
    <h2>MY YEARLY PLANNER</h2>
    <p class="muted">Your mentor's published plan for your verified class. The academic year runs from 1 April through 1 March. You can view the plan and mark tasks complete; only your mentor can change it.</p>
+   <button type="button" class="secondary" onclick="toggleExamDates()">📅 EXAM DATES & PREPARATION</button>
+   <section id="studentExamPanel" class="task hidden" style="margin-top:12px"><h3>YOUR EXAM CALENDAR</h3><p class="small muted">Add each exam date and subject. The planner will show a preparation countdown for every exam.</p><div class="input-tools"><input id="studentExamSubject" placeholder="Subject / paper name"><input id="studentExamDate" type="date"><input id="studentExamSyllabus" placeholder="Chapters / units included (optional)"><button type="button" class="primary" onclick="addStudentExamDate()">ADD EXAM DATE</button></div><p id="studentExamStatus" class="notice" aria-live="polite"></p><div id="studentExamList"></div></section>
    <p id="dailyPlannerClass" class="notice">Loading your verified class…</p>
    <div class="planner-toolbar"><label for="studentPlanMonth">MONTH</label><select id="studentPlanMonth" onchange="renderStudentYearPlanner()"></select></div>
    <div class="planner-view-switch" role="group" aria-label="Planner view"><button type="button" id="studentPlanCalendarButton" class="active" onclick="setStudentPlannerView('calendar')">MONTH CALENDAR</button><button type="button" id="studentPlanListButton" onclick="setStudentPlannerView('list')">DAILY TASK LIST</button></div>
@@ -633,6 +634,7 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
  <div id="yearlyPlanOutput" class="daily-planner"></div>
  <button type="button" class="secondary wide" onclick="openYearPlanAI()">✦ ASK MENTOR AI TO CHANGE THIS PLAN</button>
  <p class="small muted">Describe changes in Mentor AI using plain language. AI updates the draft; publish it to sync the plan to the student.</p>
+ <h3>STUDENT EXAM CALENDAR</h3><p class="muted small">Exam dates entered by the student appear here so you can adjust the planner around them.</p><div id="mentorExamList" class="daily-planner"></div>
  <h3>STUDENT WORK · REVIEW INBOX <span id="plannerSubmissionCount" class="badge">0 pending</span></h3>
  <p class="muted small">Submissions from the selected student appear here. Approve completed work or request changes with feedback.</p>
  <div id="plannerSubmissionInbox" class="daily-planner"></div>
@@ -907,7 +909,6 @@ function openStudentDashboard(){
  document.getElementById("profileGrade").textContent="Current class: "+studentGradeValue;
  document.getElementById("profileCode").textContent=studentCode||"Unavailable";
 
- buildChecklist();
  buildPlanner();
  show("studentDashboard");
  syncStudentWorkspace();
@@ -970,6 +971,24 @@ function buildChecklist(){
  updateProgress();
 }
 
+function getExamSchedule(){try{const value=JSON.parse(localStorage.getItem("oii_exam_schedule")||"[]");return Array.isArray(value)?value:[];}catch{return [];}}
+function renderExamSchedule(role){
+ const root=document.getElementById(role==="mentor"?"mentorExamList":"studentExamList");if(!root)return;
+ const exams=getExamSchedule().slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));root.replaceChildren();
+ if(!exams.length){root.textContent="No exam dates added yet.";return;}
+ exams.forEach(exam=>{const card=document.createElement("section");card.className="daily-date-card";const title=document.createElement("strong");title.textContent=exam.subject+" · "+formatPlanDate(exam.date);const syllabus=document.createElement("p");syllabus.className="small muted";syllabus.textContent=exam.syllabus||"Syllabus not specified";const days=Math.ceil((new Date(exam.date+"T12:00:00")-new Date(new Date().toDateString()))/86400000);const countdown=document.createElement("p");countdown.className="planner-review-state";countdown.textContent=days<0?"Exam date passed":days===0?"Exam today":days+" days remaining";card.append(title,syllabus,countdown);
+  if(role==="student"&&days>=0){const plan=document.createElement("ol");plan.className="small";[["14 days before","Do a short diagnostic and list weak chapters."],["10 days before","Work through the hardest concepts with worked examples."],["7 days before","Solve chapter-wise competency and application questions."],["3 days before","Attempt a timed mixed-paper practice and correct errors."],["1 day before","Use a brief recall sheet and prepare materials."]].forEach(step=>{const li=document.createElement("li");li.textContent=step[0]+": "+step[1];plan.appendChild(li);});card.appendChild(plan);}
+  root.appendChild(card);});
+}
+function toggleExamDates(){const panel=document.getElementById("studentExamPanel");if(panel){panel.classList.toggle("hidden");renderExamSchedule("student");}}
+async function addStudentExamDate(){
+ const subject=document.getElementById("studentExamSubject")?.value.trim(),date=document.getElementById("studentExamDate")?.value,syllabus=document.getElementById("studentExamSyllabus")?.value.trim()||"",status=document.getElementById("studentExamStatus");
+ if(!subject||!date){if(status)status.textContent="Enter an exam subject and date.";return;}
+ const exams=getExamSchedule();if(exams.length>=80){if(status)status.textContent="You have reached the 80-exam limit.";return;}
+ exams.push({id:"exam-"+Date.now(),subject:subject.slice(0,100),date,syllabus:syllabus.slice(0,500)});const token=workspaceToken("student");if(!token){if(status)status.textContent="Sign in again to save exam dates.";return;}
+ if(status)status.textContent="Saving exam calendar…";
+ try{const response=await fetch("/api/student-workspace",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({data:{examSchedule:exams}})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not save exam dates.");localStorage.setItem("oii_exam_schedule",JSON.stringify(exams));document.getElementById("studentExamSubject").value="";document.getElementById("studentExamDate").value="";document.getElementById("studentExamSyllabus").value="";renderExamSchedule("student");if(status)status.textContent="Exam date saved and shared with your mentor.";}catch(error){if(status)status.textContent=error.message||"Could not save exam dates.";}
+}
 function updateProgress(){
  const checks=[...document.querySelectorAll("#checklist input[type=checkbox]")];
  const done=checks.filter(x=>x.checked).length;
@@ -1858,6 +1877,7 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
     if(data.plannerProgress&&typeof data.plannerProgress==="object")localStorage.setItem("oii_yearly_plan_progress",JSON.stringify(data.plannerProgress));
    }
    if(data.yearPlanSubmissions&&typeof data.yearPlanSubmissions==="object")localStorage.setItem("oii_year_plan_submissions",JSON.stringify(data.yearPlanSubmissions));
+   if(Array.isArray(data.examSchedule))localStorage.setItem("oii_exam_schedule",JSON.stringify(data.examSchedule));
    if(Array.isArray(data.aiChats)){
     const chatKey=role==="mentor"?"oii_lib_ai_mentor":"oii_lib_ai_student";
     localStorage.setItem(workspaceLocalKey(chatKey,role),JSON.stringify(data.aiChats));
@@ -1908,10 +1928,9 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
     const label=document.getElementById("mentorActiveStudentLabel");
     if(label)label.textContent="Shared workspace synced · Class "+(result.currentClass||"—");
     const plan=result.data?.yearlyPlan;if(plan)renderSavedMentorPlan(plan);
-    renderMentorSubmissionInbox();
+    renderMentorSubmissionInbox();renderExamSchedule("mentor");
    }else{
-    if(typeof buildChecklist==="function")buildChecklist();
-    if(typeof buildPlanner==="function")buildPlanner();
+    if(typeof buildPlanner==="function")buildPlanner();renderExamSchedule("student");
    }
   }catch(error){
    console.error("WORKSPACE SYNC:",error);
