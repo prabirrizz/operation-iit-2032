@@ -267,7 +267,7 @@ TEACHING RULES:
         model: MODEL,
         messages,
         temperature: 0.3,
-        max_completion_tokens: task === "chat_title" ? 48 : task === "chat" ? 1200 : task === "chapter_exercises" ? 4800 : task === "study_diagram" ? 1800 : task === "yearly_plan" ? 6000 : 2000
+        max_completion_tokens: task === "chat_title" ? 48 : task === "chat" ? 1200 : task === "chapter_exercises" ? 4800 : task === "study_diagram" ? 1800 : task === "yearly_plan" ? 5000 : 2000
       })
     });
 
