@@ -510,6 +510,16 @@ footer{border-top:1px solid rgba(59,74,50,.5)}
 .ai-fullscreen .ai-composer-area .ai-chat-hint{display:block!important;visibility:visible!important}
 @media(max-width:760px){.ai-fullscreen .ai-composer-area{left:10px!important;right:10px!important;bottom:6px!important}.ai-fullscreen .ai-chat-thread{padding-bottom:118px!important}}
 
+
+/* FINAL AI composer fix: anchor composer to the viewport, not nested flex/grid sizing */
+#studyai.ai-fullscreen .ai-composer-area{position:fixed!important;display:block!important;visibility:visible!important;opacity:1!important;z-index:999!important;left:270px!important;right:0!important;bottom:0!important;width:auto!important;max-width:900px!important;margin:0 auto!important;min-height:104px!important;padding:12px 24px max(14px,env(safe-area-inset-bottom))!important;box-sizing:border-box!important;background:linear-gradient(180deg,transparent 0%,var(--bg) 22%)!important}
+#studyai.ai-fullscreen .ai-chat-thread{padding-bottom:140px!important}
+#studyai.ai-fullscreen .ai-composer-wrap{display:flex!important;visibility:visible!important;opacity:1!important;min-height:62px!important}
+#studyai.ai-fullscreen #aiQuestion{display:block!important;visibility:visible!important;opacity:1!important;min-height:44px!important;color:#f5f5ed!important}
+#studyai.ai-fullscreen .ai-send-button{display:flex!important;visibility:visible!important;opacity:1!important;flex:0 0 42px!important}
+#studyai.ai-fullscreen .ai-chat-hint{display:block!important;visibility:visible!important}
+@media(max-width:760px){#studyai.ai-fullscreen .ai-composer-area{left:0!important;right:0!important;bottom:0!important;padding:8px 10px max(10px,env(safe-area-inset-bottom))!important;min-height:96px!important}#studyai.ai-fullscreen .ai-chat-thread{padding-bottom:130px!important}}
+
 </style>
 </head>
 <body>
