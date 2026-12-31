@@ -458,6 +458,15 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
    <div class="eyebrow">SHARED ACADEMIC ROADMAP</div>
    <h2>MY YEARLY PLANNER</h2>
    <p class="muted">Your mentor's published plan for your verified class. The academic year runs from 1 April through 1 March. You can view the plan and mark tasks complete; only your mentor can change it.</p>
+   <section class="task planner-ai-assistant">
+    <div class="eyebrow">AIMAGEG PLANNER ASSISTANT</div>
+    <h3>PLAN YOUR STUDY WITH AI</h3>
+    <p class="small muted">Tell the assistant your exam dates, difficult chapters, available study time or changes you need. It will suggest a practical chapter-wise schedule.</p>
+    <div id="plannerBotMessages" class="ai-chat-messages" aria-live="polite"><p class="muted">Hi! Tell me what you need to study, and I’ll help organise it into chapter-wise tasks.</p></div>
+    <textarea id="plannerBotInput" rows="3" placeholder="Example: I have a science test in 10 days. Help me plan these chapters..."></textarea>
+    <button type="button" class="primary" onclick="askPlannerBot()">ASK PLANNER ASSISTANT</button>
+    <p id="plannerBotStatus" class="notice" aria-live="polite"></p>
+   </section>
    <button type="button" class="secondary" onclick="studentTab('examPrep')">📅 OPEN EXAM PREPARATION</button>
    <p id="dailyPlannerClass" class="notice">Loading your verified class…</p>
    <div class="planner-toolbar"><label for="studentPlanMonth">MONTH</label><select id="studentPlanMonth" onchange="renderStudentYearPlanner()"></select></div>
@@ -1013,6 +1022,18 @@ function renderExamSchedule(role){
   root.appendChild(card);});
 }
 function toggleExamDates(){const panel=document.getElementById("studentExamPanel");if(panel){panel.classList.toggle("hidden");renderExamSchedule("student");}}
+async function askPlannerBot(){
+ const input=document.getElementById("plannerBotInput"),messages=document.getElementById("plannerBotMessages"),status=document.getElementById("plannerBotStatus");
+ const prompt=input?.value.trim();if(!prompt){if(status)status.textContent="Tell the planner assistant what you want help with.";return;}
+ const token=workspaceToken("student");if(!token){if(status)status.textContent="Please sign in again.";return;}
+ const grade=plannerVerifiedClass();if(!grade){if(status)status.textContent="Your verified class could not be identified.";return;}
+ const userLine=document.createElement("p");userLine.textContent="YOU: "+prompt;messages.appendChild(userLine);input.value="";if(status)status.textContent="AIMAGEG is building your chapter-wise suggestion…";
+ try{
+  const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({task:"chat",message:"You are the OPERATION IIT 2032 Yearly Planner Assistant for Class "+grade+". Help the student create or adjust a realistic chapter-wise study schedule. Ask for missing exam dates or available time only when essential. Break advice into subjects, exact chapters, small daily tasks, practice and revision. Do not claim to change the mentor-approved official yearly plan; clearly label your output as a suggested personal schedule. Student request: "+prompt,grade,subject:"Study planning",mode:"student"})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Planner assistant could not respond.");
+  const reply=document.createElement("p");reply.textContent="AIMAGEG: "+String(data.answer||"I couldn't create a suggestion. Please try again.");messages.appendChild(reply);if(status)status.textContent="Suggestion ready. You can ask for changes or a different schedule.";
+ }catch(error){if(status)status.textContent=error.message||"Could not contact the planner assistant.";}
+}
 async function addStudentExamDate(){
  const subject=document.getElementById("studentExamSubject")?.value.trim(),date=document.getElementById("studentExamDate")?.value,syllabus=document.getElementById("studentExamSyllabus")?.value.trim()||"",status=document.getElementById("studentExamStatus");
  if(!subject||!date){if(status)status.textContent="Enter an exam subject and date.";return;}
