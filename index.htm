@@ -627,7 +627,8 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
  <input id="plannerYear" type="number" min="2024" max="2040" value="2027">
  <label for="plannerType">PREPARATION TRACK</label>
  <select id="plannerType"><option>School Foundation</option><option>JEE Foundation</option><option>JEE Preparation</option></select>
- <div class="planner-ai-intro"><strong>AI BUILDS THE COMPLETE YEAR</strong><p class="small muted">No chapter-entry forms. AI creates an April–March roadmap with monthly goals, weekly sessions, practice, spaced revision, tests and buffer time. Verify syllabus alignment before publishing.</p></div>
+ <div class="planner-ai-intro"><strong>AI BUILDS THE COMPLETE YEAR</strong><p class="small muted">The planner assigns every verified chapter to actual calendar dates. Each session must produce practical evidence: a worked solution, experiment record, map, model, case analysis, data interpretation or written output. No empty “read and revise” tasks.</p></div>
+ <div class="small muted">Learning-design references: <a href="https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Curriculum_SecP1_2026-27.pdf" target="_blank" rel="noopener">CBSE competency-based curriculum</a> · <a href="https://www.ncert.nic.in/exemplar-problems.php?ln=en" target="_blank" rel="noopener">NCERT Exemplar</a> · <a href="https://diksha.gov.in/cbse/" target="_blank" rel="noopener">DIKSHA / CBSE CCT</a> · <a href="https://india.khanacademy.org/" target="_blank" rel="noopener">Khan Academy India</a></div>
  <button type="button" class="primary wide" onclick="generateYearlyPlan()">✦ GENERATE AI YEARLY PLANNER</button>
  <p id="plannerMessage" class="notice" aria-live="polite">Select a connected student, choose the academic year and generate the planner with AI.</p>
  <div class="planner-toolbar"><label for="mentorPlanMonth">MONTH PREVIEW</label><select id="mentorPlanMonth" onchange="renderMentorPlanMonth()"></select></div>
