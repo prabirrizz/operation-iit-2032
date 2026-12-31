@@ -539,9 +539,9 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
    <p id="studentTextbookStatus" class="notice" aria-live="polite">Select all three fields to begin.</p>
    <div class="input-tools"><a id="studentLearnCBSELink" class="secondary tool-button" href="https://www.learncbse.in/" target="_blank" rel="noopener">OPEN LEARNCBSE REFERENCE</a></div>
    <div id="studentTextbookLinks" class="task ai-response" aria-live="polite"></div>
-   <h3>ORIGINAL PRACTICE EXERCISES</h3><p class="small muted">Three levels of original questions. Write answers here and ask the AI tutor to review them.</p>
-   <button type="button" class="primary wide" onclick="generateChapterExercises('student')">GENERATE 3 EXERCISE SETS</button>
-   <p id="studentExerciseStatus" class="notice" aria-live="polite"></p><div id="studentChapterExercises"></div>
+   <h3>ORIGINAL PRACTICE EXERCISES</h3><p class="small muted">Three difficulty levels. Choose the number of questions per level; suitable questions can include labelled diagrams and data tables.</p>
+   <label for="studentExerciseQuestionCount">QUESTIONS PER LEVEL</label><input id="studentExerciseQuestionCount" type="number" min="1" max="15" step="1" value="5" inputmode="numeric" placeholder="Enter questions per level">
+   <button type="button" class="primary wide" onclick="generateChapterExercises('student')">GENERATE PRACTICE EXERCISES</button>
    <p class="small">LearnCBSE is an external reference. This site creates original explanations and questions; it does not reproduce full copyrighted textbook chapters.</p>
   </div>
  </div>
@@ -1118,6 +1118,8 @@ function renderStudentYearPlanner(){
  const grade=plannerVerifiedClass(),root=document.getElementById("yearPlan"),status=document.getElementById("dailyPlannerStatus");
  if(!root||!status)return;
  const plan=getPublishedYearPlan();
+  const calendarButton=document.getElementById("studentPlanCalendarButton"),listButton=document.getElementById("studentPlanListButton");
+  if(calendarButton)calendarButton.classList.toggle("active",studentPlannerView==="calendar");if(listButton)listButton.classList.toggle("active",studentPlannerView==="list");
  // Keep all 12 academic months available even before a mentor publishes a plan.
  const now=new Date(),academicStartYear=now.getMonth()>=3?now.getFullYear():now.getFullYear()-1;
  yearPlanMonthOptions(plan&&Number.isInteger(Number(plan.startYear))?plan:{startYear:academicStartYear},"studentPlanMonth");
@@ -1125,8 +1127,8 @@ function renderStudentYearPlanner(){
  const classLabel=document.getElementById("dailyPlannerClass");
  if(classLabel)classLabel.textContent="CLASS "+grade+" · ACADEMIC YEAR "+(plan?.startYear||academicStartYear)+"–"+(plan?.endYear||academicStartYear+1)+" · APRIL TO MARCH";
  if(!plan||!plan.approved||Number(plan.grade)!==grade||!Array.isArray(plan.days)){
-  status.textContent="Your mentor has not published a yearly planner for Class "+grade+" yet. The month selector is ready; your schedule will appear after publication.";
-  root.replaceChildren();return;
+   status.textContent="Your mentor has not published a yearly planner for Class "+grade+" yet. The "+(studentPlannerView==="calendar"?"MONTH CALENDAR":"DAILY TASK LIST")+" view is selected; the schedule will appear after publication.";
+   root.replaceChildren();const empty=document.createElement("p");empty.className="small muted";empty.textContent=studentPlannerView==="calendar"?"The monthly calendar will appear here when your mentor publishes the plan.":"Your dated tasks will appear here when your mentor publishes the plan.";root.appendChild(empty);return;
  }
  yearPlanMonthOptions(plan,"studentPlanMonth");
  const monthSelect=document.getElementById("studentPlanMonth");
@@ -2080,7 +2082,8 @@ async function generateSchoolChapterPack(role){
 }
 async function generateChapterExercises(role){
  const student=role==='student',prefix=student?'student':'mentor',grade=Number(document.getElementById(prefix+'TextbookClass')?.value),subject=document.getElementById(prefix+'TextbookSubject')?.value||'',chapter=document.getElementById(prefix+'TextbookChapter')?.value.trim()||'';
- const status=document.getElementById(prefix+'ExerciseStatus'),root=document.getElementById(prefix+'ChapterExercises'),token=workspaceToken(role);
+  const status=document.getElementById(prefix+'ExerciseStatus'),root=document.getElementById(prefix+'ChapterExercises'),token=workspaceToken(role),countField=document.getElementById(prefix+'ExerciseQuestionCount'),questionCount=Math.max(1,Math.min(15,Number.parseInt(countField?.value||'5',10)||5));
+  if(countField)countField.value=String(questionCount);
  if(!token){status.textContent='Please sign in again.';return;} if(!Number.isInteger(grade)||grade<7||grade>12||!subject||!chapter){status.textContent='Select class, subject and chapter first.';return;}
  status.textContent='Creating '+questionCount+' questions at each of three difficulty levels...';root.replaceChildren();
  try{
