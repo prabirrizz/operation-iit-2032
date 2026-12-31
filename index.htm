@@ -2086,8 +2086,20 @@ async function generateChapterExercises(role){
  try{
   const response=await fetch('/api/study-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({task:'chapter_exercises',message:'Subject: '+subject+'; chapter: '+chapter,grade,subject,mode:role,stream:grade>=11?(localStorage.getItem('student_stream')||''):''})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not create exercises.');
-  let parsed;try{const raw=String(data.answer||'').replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\x60\x60\x60\s*$/,'');const first=raw.indexOf('{'),last=raw.lastIndexOf('}');parsed=JSON.parse(first>=0&&last>first?raw.slice(first,last+1):raw);}catch{throw new Error('The exercise generator returned an unreadable format. Please try again.');}
-  if(!Array.isArray(parsed.sets)||parsed.sets.length!==3)throw new Error('The exercise sets were incomplete. Please try again.');
+  let parsed;
+  try{
+   const raw=String(data.answer||'').replace(/^\s*\x60{3}[a-zA-Z0-9_-]*\s*/,"").replace(/\s*\x60{3}\s*$/,"").trim();
+   const start=raw.indexOf('{');let end=-1,depth=0,inString=false,escaped=false;
+   for(let i=start;i<raw.length;i++){
+    const ch=raw[i];
+    if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue;}
+    if(ch==='"'){inString=true;continue;}
+    if(ch==='{')depth++;else if(ch==='}'&&--depth===0){end=i+1;break;}
+   }
+   if(start<0||end<0)throw new Error('Missing JSON object');
+   parsed=JSON.parse(raw.slice(start,end));
+  }catch(parseError){console.warn('Chapter exercise JSON parse failed:',parseError);throw new Error('The exercise generator returned an incomplete or invalid response. Please generate the exercise again.');}
+  if(!Array.isArray(parsed.sets)||parsed.sets.length!==3||parsed.sets.some(set=>!Array.isArray(set.questions)||set.questions.length!==5))throw new Error('The exercise sets were incomplete. Please generate them again.');
   parsed.sets.forEach((set,setIndex)=>{
    const card=document.createElement('section');card.className='task';const heading=document.createElement('h3');heading.textContent=set.title||('Exercise '+(setIndex+1));card.appendChild(heading);
    (set.questions||[]).forEach((q,qIndex)=>{const label=document.createElement('label');label.textContent=(qIndex+1)+'. '+String(q.question||'Question');const answer=document.createElement('textarea');answer.rows=2;answer.dataset.questionId=String(q.id||qIndex+1);answer.placeholder='Write your answer here...';const answerKey='oii_chapter_answer_'+grade+'_'+subject+'_'+chapter+'_'+setIndex+'_'+qIndex+'_'+role;answer.value=localStorage.getItem(answerKey)||'';answer.addEventListener('input',()=>localStorage.setItem(answerKey,answer.value));card.append(label,answer);});
