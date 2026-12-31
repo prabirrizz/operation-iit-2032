@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#0b100b"/>
+<path d="M256 42 445 112v139c0 116-73 190-189 232C140 441 67 367 67 251V112z" fill="none" stroke="#d7bd78" stroke-width="22"/>
+<path d="M158 184h196M256 184v156M180 340h152" fill="none" stroke="#d7bd78" stroke-width="24" stroke-linecap="round"/>
+<text x="256" y="407" text-anchor="middle" font-size="55" font-family="Arial,sans-serif" font-weight="700" fill="#d7bd78">2032</text>
+</svg>
