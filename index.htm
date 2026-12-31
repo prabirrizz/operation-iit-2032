@@ -933,24 +933,37 @@ function studentTab(id,button){
 }
 
 function buildChecklist(){
- const subjects=studentGradeValue>="11"?["Mathematics","Physics","Chemistry"]:["Mathematics","Science","English","Social Science"];
- const root=document.getElementById("checklist");
- root.innerHTML="";
- subjects.forEach(subject=>{
-  const section=document.createElement("div");
-  section.className="task";
-  const title=document.createElement("h3");title.textContent=subject;
-  section.appendChild(title);
-  ["Concept learning","Textbook reading","Practice questions","Doubt clearing","Revision","Weekly self-test"].forEach(topic=>{
-   const key="oii_"+studentGradeValue+"_"+subject+"_"+topic;
-   const label=document.createElement("label");
-   const check=document.createElement("input");check.type="checkbox";
-   check.checked=localStorage.getItem(key)==="1";
-   check.addEventListener("change",()=>{
-    localStorage.setItem(key,check.checked?"1":"0");updateProgress();scheduleWorkspaceSync();
-   });
-   label.appendChild(check);label.appendChild(document.createTextNode(topic));
-   section.appendChild(label);
+ const root=document.getElementById("checklist");if(!root)return;
+ root.replaceChildren();
+ const grade=plannerVerifiedClass(),plan=getPublishedYearPlan();
+ if(!grade||!plan||!plan.approved||Number(plan.grade)!==grade||!Array.isArray(plan.days)){
+  const note=document.createElement("p");note.className="muted";
+  note.textContent="Your chapter-based checklist will appear here when your mentor publishes your CBSE yearly planner. It will use the actual lessons and activities in that plan.";
+  root.appendChild(note);updateProgress();return;
+ }
+ const progress=getYearPlanProgress(),groups=new Map();
+ (plan.days||[]).forEach(day=>(day.tasks||[]).forEach((task,index)=>{
+  const subject=String(task.subject||"Other");
+  if(!groups.has(subject))groups.set(subject,[]);
+  groups.get(subject).push({day,index,task});
+ }));
+ if(!groups.size){const note=document.createElement("p");note.className="muted";note.textContent="The published planner has no learning activities yet. Ask your mentor to regenerate it with chapter-specific tasks.";root.appendChild(note);updateProgress();return;}
+ const intro=document.createElement("p");intro.className="small muted";
+ intro.textContent="This checklist is built from your mentor-approved CBSE planner. Every item is tied to a scheduled lesson, chapter or application task—not a generic 'revise' reminder.";
+ root.appendChild(intro);
+ groups.forEach((items,subject)=>{
+  const section=document.createElement("section");section.className="task";
+  const title=document.createElement("h3");title.textContent=subject;section.appendChild(title);
+  items.forEach(({day,index,task})=>{
+   const key=day.date+"__"+index,checked=!!progress[key];
+   const label=document.createElement("label");label.style.display="flex";label.style.alignItems="flex-start";label.style.gap="9px";
+   const check=document.createElement("input");check.type="checkbox";check.checked=checked;check.style.marginTop="3px";
+   check.addEventListener("change",()=>saveStudentPlanProgress(day.date,index,check.checked));
+   const copy=document.createElement("span");copy.style.display="block";
+   const detail=document.createElement("strong");detail.textContent=String(task.title||"Scheduled learning task");
+   const meta=document.createElement("small");meta.className="small";meta.style.display="block";
+   meta.textContent=new Date(day.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})+" · "+String(task.kind||"learning").replace(/-/g," ");
+   copy.append(detail,meta);label.append(check,copy);section.appendChild(label);
   });
   root.appendChild(section);
  });
@@ -1234,7 +1247,7 @@ async function generateYearlyPlan(){
  if(!token){msg.textContent="Sign in again before generating the planner.";return;}if(!studentId||!Number.isInteger(grade)||grade<7||grade>12){msg.textContent="Select a connected student with a verified class first.";return;}if(!Number.isInteger(startYear)||startYear<2024||startYear>2040){msg.textContent="Choose a valid academic year.";return;}
  msg.textContent="AI is building all 12 months and placing weekly study sessions…";const output=document.getElementById("yearlyPlanOutput");if(output)output.textContent="Generating the class-specific yearly roadmap…";
  try{
-  const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"yearly_plan",mode:"mentor",student_id:studentId,grade,subject:"CBSE Class "+grade+" subjects",message:"Create a complete April-to-March yearly study planner for verified CBSE Class "+grade+". Academic year starts 1 April "+startYear+". Preparation track: "+type+". Use sensible class-level subjects and learning goals. Do not invent official chapter titles, textbook editions or school exam dates; if the exact syllabus or subject combination is uncertain, use broad subject-level goals and mark the plan provisional. Include concept learning, examples, practice, spaced revision, monthly checks, catch-up time and final assessment preparation. Follow the required JSON schema exactly."})});
+  const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"yearly_plan",mode:"mentor",student_id:studentId,grade,subject:"CBSE Class "+grade+" curriculum",message:"Create a complete April-to-March yearly study planner for verified CBSE Class "+grade+". Academic year starts 1 April "+startYear+". Preparation track: "+type+". Use the current 2026-27 CBSE/NCERT curriculum only. For Classes 7-8, Science is ONE integrated subject; never create separate Physics, Chemistry or Biology subjects. For Class 7, use the current NCERT Grade 7 books: Poorvi (English), Malhar (Hindi), Deepakam (Sanskrit, if selected), Ganita Prakash Parts 1 and 2 (Mathematics), Curiosity (Science), Exploring Society: India and Beyond (Social Science), plus Kaushal Bodh, Art Education and Physical Education & Well-being where applicable. The current Grade 7 Curiosity Science chapters are: The Ever-Evolving World of Science; Exploring Substances: Acidic, Basic, and Neutral; Electricity: Circuits and their Components; The World of Metals and Non-metals; Changes Around Us: Physical and Chemical; Adolescence: A Stage of Growth and Change; Heat Transfer in Nature; Measurement of Time and Motion; Life Processes in Animals; Life Processes in Plants; Light: Shadows and Reflections; Earth, Moon, and the Sun. Do not use the obsolete older Class 7 Science chapter list. For Classes 9-10 follow the CBSE secondary curriculum; for Classes 11-12 use only the student's actual selected subjects and do not assume a stream or subject combination. Every session must name a real chapter or clearly identified syllabus topic AND specify an observable action/output: e.g. compare two local materials using a property table, solve a real-life percentage/budget problem, map a historical change using evidence, interpret a graph, build a labelled model, or explain a case study. Include chapter concepts, subtopics, practical/application tasks, worked problems, short retrieval checks, competency-based questions, spaced recall after teaching, monthly checkpoints, catch-up buffers and exam practice. Never use vague tasks such as 'revise textbook', 'read chapter', 'study science' or 'practice questions' alone. Do not invent chapter titles, official dates or textbook content. If the current official subject list or chapter coverage cannot be confirmed for this class, mark provisional=true and explain exactly what needs verification. Return the required JSON schema exactly."})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"AI could not generate the yearly planner.");
   activeYearPlan=normalizeAIYearPlan(parsePlannerAIResponse(result.answer),grade,startYear,type);currentYearlyPlan=activeYearPlan.months;yearPlanMonthOptions(activeYearPlan,"mentorPlanMonth");renderMentorPlanMonth();
   msg.textContent="AI draft ready for verified Class "+grade+" · 1 April "+startYear+" to 31 March "+(startYear+1)+". Review the month previews, then publish it.";
@@ -1922,9 +1935,11 @@ const LIB_KEYS={notes:"oii_lib_student_notes",mentorNotes:"oii_lib_mentor_notes"
 
  function escapeHTML(value){return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function schoolSubjectsForGrade(grade){
- const middle=["English","Hindi","Mathematics","Science","Social Science","Sanskrit","Computer Applications"];
- const senior=["English Core","Physics","Chemistry","Mathematics","Biology","Accountancy","Business Studies","Economics","History","Geography","Political Science","Computer Science","Informatics Practices","Physical Education","Hindi Core"];
- return Number(grade)>=11?senior:middle;
+ const level=Number(grade);
+ if(level>=7&&level<=8)return ["English","Hindi","Sanskrit / Third Language","Mathematics","Science","Social Science","Art Education","Physical Education & Well-being","Kaushal Bodh (Vocational Education)","Computer / Computational Thinking (if offered by school)"];
+ if(level>=9&&level<=10)return ["English","Hindi / Other Language","Mathematics","Science","Social Science","Information Technology / Skill Subject (if selected)","Physical Education & Well-being","Art Education"];
+ if(level>=11&&level<=12)return ["English Core","Mathematics / Applied Mathematics","Physics (if selected)","Chemistry (if selected)","Biology (if selected)","Accountancy (if selected)","Business Studies (if selected)","Economics (if selected)","History (if selected)","Geography (if selected)","Political Science (if selected)","Computer Science (if selected)","Informatics Practices (if selected)","Physical Education","Hindi Core / Other Language"];
+ return [];
 }
 function updateTextbookLibrary(role){
  const student=role==="student";
