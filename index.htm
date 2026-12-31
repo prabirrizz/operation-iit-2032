@@ -542,6 +542,8 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
    <h3>ORIGINAL PRACTICE EXERCISES</h3><p class="small muted">Three difficulty levels. Choose the number of questions per level; suitable questions can include labelled diagrams and data tables.</p>
    <label for="studentExerciseQuestionCount">QUESTIONS PER LEVEL</label><input id="studentExerciseQuestionCount" type="number" min="1" max="15" step="1" value="5" inputmode="numeric" placeholder="Enter questions per level">
    <button type="button" class="primary wide" onclick="generateChapterExercises('student')">GENERATE PRACTICE EXERCISES</button>
+   <p id="studentExerciseStatus" class="notice" aria-live="polite">Select class, subject and chapter to generate three levels of practice.</p>
+   <div id="studentChapterExercises" aria-live="polite"></div>
    <p class="small">LearnCBSE is an external reference. This site creates original explanations and questions; it does not reproduce full copyrighted textbook chapters.</p>
   </div>
  </div>
@@ -964,7 +966,7 @@ function studentTab(id,button){
  document.querySelectorAll("#studentDashboard .nav button").forEach(x=>x.classList.remove("active"));
  if(button)button.classList.add("active");
  if(id==="studyai")openAIWorkspace("student");
- if(id==="planner"){renderStudentYearPlanner();syncStudentWorkspace();}
+ if(id==="planner"){renderStudentYearPlanner();ensureStudentAIYearPlan();syncStudentWorkspace();}
  if(id==="checklist")buildChecklist();
  if(id==="examPrep")renderExamSchedule("student");
  window.scrollTo({top:0,behavior:"smooth"});
@@ -1113,11 +1115,46 @@ function formatPlanDate(dateString){
  return date.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
 }
 let studentPlannerView="calendar";
+let studentAIPlannerRequest=null;
+function getStudentAIYearPlan(){
+ try{const plan=JSON.parse(localStorage.getItem("oii_student_ai_yearly_plan")||"null");return plan&&plan.source==="student-ai-generated"&&Array.isArray(plan.days)?plan:null;}catch{return null;}
+}
+function getStudentVisibleYearPlan(){
+ const mentorPlan=getPublishedYearPlan(),grade=plannerVerifiedClass();
+ if(mentorPlan&&mentorPlan.approved&&Number(mentorPlan.grade)===grade&&Array.isArray(mentorPlan.days))return mentorPlan;
+ const aiPlan=getStudentAIYearPlan();
+ return aiPlan&&Number(aiPlan.grade)===grade?aiPlan:null;
+}
+async function ensureStudentAIYearPlan(){
+ const grade=plannerVerifiedClass(),status=document.getElementById("dailyPlannerStatus");
+ const mentorPlan=getPublishedYearPlan();
+ if(!grade||(mentorPlan&&mentorPlan.approved&&Number(mentorPlan.grade)===grade))return;
+ const cached=getStudentAIYearPlan();
+ if(cached&&Number(cached.grade)===grade){renderStudentYearPlanner();return;}
+ if(studentAIPlannerRequest)return studentAIPlannerRequest;
+ const token=workspaceToken("student");
+ if(!token){if(status)status.textContent="Sign in again to create your AI yearly planner.";return;}
+ const now=new Date(),startYear=now.getMonth()>=3?now.getFullYear():now.getFullYear()-1;
+ if(status)status.textContent="AI is building your personalised April–March planner. This may take a little while…";
+ studentAIPlannerRequest=(async()=>{
+  try{
+   const message="Create a complete practical April-to-March CBSE/NCERT yearly study plan for a Class "+grade+" student. Academic year: 1 April "+startYear+" to 31 March "+(startYear+1)+". Return exactly 12 months, four weeks per month and 2–3 short study sessions per week. Use the current NCERT/CBSE syllabus appropriate to Class "+grade+". Never invent chapter titles or pretend uncertain syllabus details are verified; set provisional=true and explain any missing subject or chapter information in notes. For Class 7 use current NCERT books including Ganita Prakash, Curiosity, Exploring Society: India and Beyond, Poorvi, Malhar and Deepakam only where relevant. Science is one integrated subject in Classes 7–8. Split each chapter into small portions across multiple 15–40 minute sessions. Every session must have a date within its month, subject, chapter, specific subtopic, practical/application-based action with observable output, kind and estimatedMinutes. Include concept learning, worked examples, retrieval, real-life application, monthly checks, spaced revision and catch-up days. Never assign a whole long chapter in one day. No generic tasks like just read or revise. Return only the required JSON object with provisional, notes and months.";
+   const response=await fetch("/api/study-ai",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({task:"yearly_plan",mode:"student",grade,subject:"CBSE Class "+grade+" curriculum",message})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"AI could not create the yearly planner.");
+   const plan=normalizeAIYearPlan(parsePlannerAIResponse(data.answer),grade,startYear,"Student AI Planner");
+   plan.source="student-ai-generated";plan.approved=false;plan.provisional=true;
+   localStorage.setItem("oii_student_ai_yearly_plan",JSON.stringify(plan));
+   renderStudentYearPlanner();
+  }catch(error){if(status)status.textContent=(error.message||"Could not generate your AI yearly planner.")+" You can retry by reopening the Yearly Planner.";}
+  finally{studentAIPlannerRequest=null;}
+ })();
+ return studentAIPlannerRequest;
+}
 function setStudentPlannerView(view){studentPlannerView=view==="list"?"list":"calendar";renderStudentYearPlanner();}
 function renderStudentYearPlanner(){
  const grade=plannerVerifiedClass(),root=document.getElementById("yearPlan"),status=document.getElementById("dailyPlannerStatus");
  if(!root||!status)return;
- const plan=getPublishedYearPlan();
+ const plan=getStudentVisibleYearPlan();
   const calendarButton=document.getElementById("studentPlanCalendarButton"),listButton=document.getElementById("studentPlanListButton");
   if(calendarButton)calendarButton.classList.toggle("active",studentPlannerView==="calendar");if(listButton)listButton.classList.toggle("active",studentPlannerView==="list");
  // Keep all 12 academic months available even before a mentor publishes a plan.
@@ -1126,9 +1163,10 @@ function renderStudentYearPlanner(){
  if(!grade){status.textContent="Your verified class could not be identified. Sign in again.";root.replaceChildren();return;}
  const classLabel=document.getElementById("dailyPlannerClass");
  if(classLabel)classLabel.textContent="CLASS "+grade+" · ACADEMIC YEAR "+(plan?.startYear||academicStartYear)+"–"+(plan?.endYear||academicStartYear+1)+" · APRIL TO MARCH";
- if(!plan||!plan.approved||Number(plan.grade)!==grade||!Array.isArray(plan.days)){
-   status.textContent="Your mentor has not published a yearly planner for Class "+grade+" yet. The "+(studentPlannerView==="calendar"?"MONTH CALENDAR":"DAILY TASK LIST")+" view is selected; the schedule will appear after publication.";
-   root.replaceChildren();const empty=document.createElement("p");empty.className="small muted";empty.textContent=studentPlannerView==="calendar"?"The monthly calendar will appear here when your mentor publishes the plan.":"Your dated tasks will appear here when your mentor publishes the plan.";root.appendChild(empty);return;
+ if(!plan||Number(plan.grade)!==grade||!Array.isArray(plan.days)){
+   status.textContent="Preparing your AI-made yearly planner…";
+   root.replaceChildren();const empty=document.createElement("p");empty.className="small muted";empty.textContent="Your AI-generated April–March study plan is being prepared. A mentor-published plan will replace it when available.";root.appendChild(empty);
+   ensureStudentAIYearPlan();return;
  }
  yearPlanMonthOptions(plan,"studentPlanMonth");
  const monthSelect=document.getElementById("studentPlanMonth");
@@ -2093,7 +2131,7 @@ async function generateChapterExercises(role){
    const start=raw.indexOf('{');let end=-1,depth=0,inString=false,escaped=false;
    for(let i=start;i<raw.length;i++){
     const ch=raw[i];
-    if(inString){if(escaped)escaped=false;else if(ch==='\\\\')escaped=true;else if(ch==='"')inString=false;continue;}
+    if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
     if(ch==='"'){inString=true;continue;}
     if(ch==='{')depth++;else if(ch==='}'&&--depth===0){end=i+1;break;}
    }
