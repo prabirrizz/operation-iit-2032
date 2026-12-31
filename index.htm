@@ -972,36 +972,38 @@ function studentTab(id,button){
 
 function buildChecklist(){
  const root=document.getElementById("checklist");if(!root)return;
- // The outer panel owns the section; render tasks in its dedicated child.
- const list=root.querySelector(".checklist-items");
- const target=list||root;
- target.replaceChildren();
+ const target=root.querySelector(".checklist-items")||root;target.replaceChildren();
  const grade=plannerVerifiedClass(),plan=getPublishedYearPlan();
  if(!grade||!plan||!plan.approved||Number(plan.grade)!==grade||!Array.isArray(plan.days)){
-  const note=document.createElement("p");note.className="muted";note.textContent="Your chapter-wise checklist appears after your mentor publishes the yearly plan.";target.appendChild(note);updateProgress();return;
+  const note=document.createElement("p");note.className="muted";note.textContent="Your practical, portion-by-portion checklist appears after your mentor publishes the yearly plan.";target.appendChild(note);updateProgress();return;
  }
- const progress=getYearPlanProgress(),groups=new Map(),chapterSet=new Set();
+ const progress=getYearPlanProgress(),groups=new Map();let total=0,done=0,chapterCount=0;
  (plan.days||[]).forEach(day=>(day.tasks||[]).forEach((task,index)=>{
-  const subject=String(task.subject||"Other"),chapter=String(task.chapter||task.topic||task.subtopic||"Chapter not specified");
+  const subject=String(task.subject||"Other"),chapter=String(task.chapter||"Chapter not specified"),portion=String(task.subtopic||task.title||"Learning portion");
   if(!groups.has(subject))groups.set(subject,new Map());
-  const chapters=groups.get(subject);if(!chapters.has(chapter))chapters.set(chapter,[]);
-  chapters.get(chapter).push({day,index,task});chapterSet.add(subject+"::"+chapter);
+  const chapters=groups.get(subject);if(!chapters.has(chapter))chapters.set(chapter,new Map());
+  const portions=chapters.get(chapter);if(!portions.has(portion))portions.set(portion,[]);
+  portions.get(portion).push({day,index,task});
  }));
- let total=0,done=0;
  groups.forEach((chapters,subject)=>{
   const subjectSection=document.createElement("section");subjectSection.className="task";
   const subjectTitle=document.createElement("h3");subjectTitle.textContent=subject;subjectSection.appendChild(subjectTitle);
-  chapters.forEach((items,chapter)=>{
-   const chapterBlock=document.createElement("div");chapterBlock.className="task";
+  chapters.forEach((portions,chapter)=>{
+   chapterCount++;const chapterBlock=document.createElement("div");chapterBlock.className="task";
    const heading=document.createElement("h4");heading.textContent=chapter;chapterBlock.appendChild(heading);
-   items.forEach(({day,index,task})=>{
-    total++;const key=day.date+"__"+index,checked=!!progress[key];if(checked)done++;
-    const label=document.createElement("label");label.style.display="flex";label.style.alignItems="flex-start";label.style.gap="10px";label.style.margin="9px 0";
-    const check=document.createElement("input");check.type="checkbox";check.checked=checked;check.style.marginTop="4px";
-    check.addEventListener("change",()=>{saveStudentPlanProgress(day.date,index,check.checked);buildChecklist();});
-    const copy=document.createElement("span");const title=document.createElement("strong");title.textContent=String(task.title||task.subtopic||"Learning task");
-    const meta=document.createElement("small");meta.className="small muted";meta.style.display="block";meta.textContent=formatPlanDate(day.date)+" · "+String(task.kind||"practice").replace(/-/g," ");
-    copy.append(title,meta);label.append(check,copy);chapterBlock.appendChild(label);
+   portions.forEach((items,portion)=>{
+    const portionBlock=document.createElement("div");portionBlock.className="task";
+    const portionHeading=document.createElement("strong");portionHeading.textContent=portion;portionBlock.appendChild(portionHeading);
+    items.forEach(({day,index,task})=>{
+     total++;const key=day.date+"__"+index,checked=!!progress[key];if(checked)done++;
+     const label=document.createElement("label");label.style.display="flex";label.style.alignItems="flex-start";label.style.gap="10px";label.style.margin="9px 0";
+     const check=document.createElement("input");check.type="checkbox";check.checked=checked;check.style.marginTop="4px";
+     check.addEventListener("change",()=>{saveStudentPlanProgress(day.date,index,check.checked);buildChecklist();});
+     const copy=document.createElement("span");const title=document.createElement("span");title.textContent=String(task.title||task.subtopic||"Complete this small learning portion");
+     const meta=document.createElement("small");meta.className="small muted";meta.style.display="block";meta.textContent=formatPlanDate(day.date)+" · "+Math.max(15,Math.min(40,Number(task.estimatedMinutes)||30))+" min · "+String(task.kind||"practice").replace(/-/g," ");
+     copy.append(title,meta);label.append(check,copy);portionBlock.appendChild(label);
+    });
+    chapterBlock.appendChild(portionBlock);
    });
    subjectSection.appendChild(chapterBlock);
   });
@@ -1009,7 +1011,7 @@ function buildChecklist(){
  });
  const pct=total?Math.round(done/total*100):0;
  const doneEl=document.getElementById("checklistDone"),totalEl=document.getElementById("checklistTotal"),chapterEl=document.getElementById("checklistChapters"),bar=document.getElementById("checklistProgressBar");
- if(doneEl)doneEl.textContent=String(done);if(totalEl)totalEl.textContent=String(total);if(chapterEl)chapterEl.textContent=pct+"%";if(bar)bar.style.width=pct+"%";
+ if(doneEl)doneEl.textContent=String(done);if(totalEl)totalEl.textContent=String(total);if(chapterEl)chapterEl.textContent=chapterCount+" chapters · "+pct+"%";if(bar)bar.style.width=pct+"%";
  updateProgress();
 }
 function getExamSchedule(){try{const value=JSON.parse(localStorage.getItem("oii_exam_schedule")||"[]");return Array.isArray(value)?value:[];}catch{return [];}}
@@ -1299,7 +1301,7 @@ function parsePlannerAIResponse(raw){
 }
 function normalizeAIYearPlan(data,grade,startYear,type){
  if(!data||!Array.isArray(data.months)||data.months.length!==12)throw new Error("The AI must return all 12 months. Please generate again.");
- const months=data.months.map((month,index)=>({month:new Date(startYear,3+index,1,12).toLocaleDateString("en-IN",{month:"long",year:"numeric"}),focus:String(month.focus||"Build understanding and practise core skills").slice(0,500),milestone:String(month.milestone||"Complete the month's learning check").slice(0,500),weeks:(Array.isArray(month.weeks)?month.weeks:[]).slice(0,4).map((week,wi)=>({week:wi+1,focus:String(week.focus||"Learn, practise and review").slice(0,350),tasks:(Array.isArray(week.tasks)?week.tasks:[]).slice(0,6).map(task=>({subject:String(task.subject||"General").slice(0,80),title:String(task.title||task.activity||"Complete a chapter-linked application task").slice(0,300),chapter:String(task.chapter||"").slice(0,180),subtopic:String(task.subtopic||"").slice(0,180),date:String(task.date||"").slice(0,10),kind:String(task.kind||"application").slice(0,40)}))}))}));
+ const months=data.months.map((month,index)=>({month:new Date(startYear,3+index,1,12).toLocaleDateString("en-IN",{month:"long",year:"numeric"}),focus:String(month.focus||"Build understanding and practise core skills").slice(0,500),milestone:String(month.milestone||"Complete the month's learning check").slice(0,500),weeks:(Array.isArray(month.weeks)?month.weeks:[]).slice(0,4).map((week,wi)=>({week:wi+1,focus:String(week.focus||"Learn, practise and review").slice(0,350),tasks:(Array.isArray(week.tasks)?week.tasks:[]).slice(0,6).map(task=>({subject:String(task.subject||"General").slice(0,80),title:String(task.title||task.activity||"Complete a chapter-linked application task").slice(0,300),chapter:String(task.chapter||"").slice(0,180),subtopic:String(task.subtopic||"").slice(0,180),date:String(task.date||"").slice(0,10),kind:String(task.kind||"application").slice(0,40),estimatedMinutes:Math.max(15,Math.min(40,Number(task.estimatedMinutes)||30))}))}))}));
  const days=plannerMonthDates(startYear).map(date=>({date,tasks:[]}));
  months.forEach((month,monthIndex)=>{
   const d=new Date(startYear,3+monthIndex,1,12),prefix=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),monthDays=days.filter(day=>day.date.startsWith(prefix));
