@@ -98,8 +98,8 @@ export default async function handler(req, res) {
       return res.status(413).json({ error: "Workspace is too large. Reduce attached image sizes and try again." });
     }
 
-    const studentKeys = new Set(["notes", "studentAI", "aiChats", "checklist", "attendance", "plannerProgress", "yearPlanSubmissions"]);
-    const mentorKeys = new Set(["notes", "mentorNotes", "resources", "base", "mentorAI", "aiChats", "approval", "yearlyPlan", "yearPlanSubmissions"]);
+    const studentKeys = new Set(["notes", "studentAI", "aiChats", "checklist", "attendance", "plannerProgress", "yearPlanSubmissions", "examSchedule"]);
+    const mentorKeys = new Set(["notes", "mentorNotes", "resources", "base", "mentorAI", "aiChats", "approval", "yearlyPlan", "yearPlanSubmissions", "examSchedule"]);
     const allowed = role === "student" ? studentKeys : mentorKeys;
     const nextData = { ...currentData };
 
@@ -177,6 +177,14 @@ export default async function handler(req, res) {
           }
           nextData.yearPlanSubmissions = clean;
         }
+      } else if (key === "examSchedule") {
+        if (!Array.isArray(value) || value.length > 80) return res.status(400).json({ error: "Exam calendar has an invalid format or too many entries." });
+        nextData.examSchedule = value.map(item => ({
+          id: String(item?.id || "").slice(0, 100),
+          subject: String(item?.subject || "").slice(0, 100),
+          date: /^\d{4}-\d{2}-\d{2}$/.test(String(item?.date || "")) ? String(item.date) : "",
+          syllabus: String(item?.syllabus || "").slice(0, 500)
+        })).filter(item => item.subject && item.date);
       } else if (key === "base") {
         nextData.base = String(value || "").slice(0, 50000);
       } else if (key === "studentAI" || key === "mentorAI") {
