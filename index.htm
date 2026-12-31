@@ -1118,11 +1118,14 @@ function renderStudentYearPlanner(){
  const grade=plannerVerifiedClass(),root=document.getElementById("yearPlan"),status=document.getElementById("dailyPlannerStatus");
  if(!root||!status)return;
  const plan=getPublishedYearPlan();
+ // Keep all 12 academic months available even before a mentor publishes a plan.
+ const now=new Date(),academicStartYear=now.getMonth()>=3?now.getFullYear():now.getFullYear()-1;
+ yearPlanMonthOptions(plan&&Number.isInteger(Number(plan.startYear))?plan:{startYear:academicStartYear},"studentPlanMonth");
  if(!grade){status.textContent="Your verified class could not be identified. Sign in again.";root.replaceChildren();return;}
  const classLabel=document.getElementById("dailyPlannerClass");
- if(classLabel)classLabel.textContent="CLASS "+grade+" · ACADEMIC YEAR "+(plan?.startYear||"—")+"–"+(plan?.endYear||"—")+" · APRIL TO MARCH";
+ if(classLabel)classLabel.textContent="CLASS "+grade+" · ACADEMIC YEAR "+(plan?.startYear||academicStartYear)+"–"+(plan?.endYear||academicStartYear+1)+" · APRIL TO MARCH";
  if(!plan||!plan.approved||Number(plan.grade)!==grade||!Array.isArray(plan.days)){
-  status.textContent="Your mentor has not published a yearly planner for Class "+grade+" yet. Once published, it will appear here.";
+  status.textContent="Your mentor has not published a yearly planner for Class "+grade+" yet. The month selector is ready; your schedule will appear after publication.";
   root.replaceChildren();return;
  }
  yearPlanMonthOptions(plan,"studentPlanMonth");
