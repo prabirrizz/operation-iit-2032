@@ -2658,3 +2658,17 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
+
+
+/* Structural repair: keep the student chat composer in the chat panel's own layout.
+   Avoid viewport-fixed positioning, which can be clipped by the full-screen workspace. */
+#studyai.ai-fullscreen .ai-workspace{min-height:0!important;height:100%!important;overflow:hidden!important}
+#studyai.ai-fullscreen .ai-chat-main{display:grid!important;grid-template-rows:auto minmax(0,1fr) auto!important;align-content:stretch!important;min-height:0!important;height:100%!important;overflow:hidden!important;padding:0 24px 0!important;position:relative!important}
+#studyai.ai-fullscreen .ai-chat-main>.ai-chat-topline{grid-row:1!important;min-height:54px!important}
+#studyai.ai-fullscreen .ai-chat-main>.ai-chat-thread{grid-row:2!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;padding-bottom:24px!important}
+#studyai.ai-fullscreen .ai-chat-main>.ai-composer-area{grid-row:3!important;position:relative!important;inset:auto!important;display:block!important;visibility:visible!important;opacity:1!important;z-index:10!important;width:min(900px,100%)!important;max-width:900px!important;min-height:94px!important;justify-self:center!important;align-self:end!important;margin:0 auto!important;padding:8px 0 12px!important;box-sizing:border-box!important;background:var(--bg)!important;transform:none!important}
+#studyai.ai-fullscreen .ai-chat-main>.ai-composer-area .ai-composer-wrap{display:flex!important;visibility:visible!important;opacity:1!important;min-height:62px!important}
+#studyai.ai-fullscreen .ai-chat-main>.ai-composer-area #aiQuestion{display:block!important;visibility:visible!important;opacity:1!important;min-height:44px!important;color:var(--text)!important}
+#studyai.ai-fullscreen .ai-chat-main>.ai-composer-area .ai-send-button{display:flex!important;visibility:visible!important;opacity:1!important}
+#studyai.ai-fullscreen .ai-chat-main>.ai-composer-area .ai-chat-hint{display:block!important;visibility:visible!important}
+@media(max-width:760px){#studyai.ai-fullscreen .ai-chat-main{padding:0 10px!important;grid-template-rows:auto minmax(0,1fr) auto!important}#studyai.ai-fullscreen .ai-chat-main>.ai-composer-area{width:100%!important;min-height:90px!important;padding:6px 0 8px!important}}
