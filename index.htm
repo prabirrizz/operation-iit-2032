@@ -493,6 +493,12 @@ footer{border-top:1px solid rgba(59,74,50,.5)}
 .ai-fullscreen .ai-chat-composer{display:block!important;visibility:visible!important;min-width:0!important}
 @media(max-width:760px){.ai-fullscreen .ai-workspace{grid-template-rows:minmax(0,1fr)!important}.ai-fullscreen .ai-chat-main{grid-template-rows:auto minmax(0,1fr) auto!important}.ai-fullscreen .ai-composer-area{min-height:92px!important;padding-bottom:8px!important}}
 
+
+/* Pin the message composer to the visible viewport edge in AI workspaces */
+.ai-fullscreen .ai-composer-area{position:fixed!important;left:max(290px,calc((100vw - 900px + 270px)/2))!important;bottom:14px!important;width:min(900px,calc(100vw - 320px))!important;z-index:30!important;margin:0!important;padding:8px 0 10px!important;background:linear-gradient(180deg,transparent 0%,var(--bg) 18%)!important}
+.ai-fullscreen .ai-chat-main{padding-bottom:112px!important}
+@media(max-width:760px){.ai-fullscreen .ai-composer-area{left:12px!important;bottom:8px!important;width:calc(100vw - 24px)!important}.ai-fullscreen .ai-chat-main{padding-bottom:108px!important}}
+
 </style>
 </head>
 <body>
