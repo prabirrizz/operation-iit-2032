@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "OPERATION IIT 2032",
+  "short_name": "IIT 2032",
+  "description": "Your structured learning and IIT preparation dashboard.",
+  "lang": "en-IN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b100b",
+  "theme_color": "#0b100b",
+  "icons": [
+    {
+      "src": "/icons/operation-iit-2032.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/operation-iit-2032.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
