@@ -482,7 +482,7 @@ footer{border-top:1px solid rgba(59,74,50,.5)}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
-</style>
+\n/* QA fix: keep AI chat composer visible within the fixed full-screen workspace. */\n.ai-fullscreen .ai-chat-main{display:flex!important;flex-direction:column!important;min-height:0!important;height:100%!important;overflow:hidden!important}\n.ai-fullscreen .ai-chat-thread{flex:1 1 auto!important;min-height:0!important;max-height:none!important}\n.ai-fullscreen .ai-composer-area{position:relative!important;z-index:4!important;flex:0 0 auto!important;width:min(900px,100%)!important;margin:0 auto!important;padding:10px 0 max(12px,env(safe-area-inset-bottom))!important;background:var(--bg)!important}\n.ai-fullscreen .ai-composer-wrap{flex-shrink:0!important}\n</style>
 </head>
 <body>
 
@@ -2356,8 +2356,9 @@ function renderLibraryViews(){
  const resourceHTML=resources.map((r,i)=>'<div class="task"><h3>'+escapeHTML(r.title)+'</h3><p>'+escapeHTML(r.description).replace(/\n/g,"<br>")+'</p></div>').join("")||'<p class="muted">Your mentor has not shared any resources yet.</p>';
  const studentResources=document.getElementById("studentMentorResources");if(studentResources)studentResources.innerHTML=resourceHTML;
  const mentorResources=document.getElementById("mentorResourceList");if(mentorResources)mentorResources.innerHTML=resources.map((r,i)=>'<div class="task"><h3>'+escapeHTML(r.title)+'</h3><p>'+escapeHTML(r.description)+'</p><button class="secondary" onclick="editMentorResource('+i+')">EDIT</button> <button class="ghost" onclick="deleteMentorResource('+i+')">DELETE</button></div>').join("")||'<p class="muted">No resources added yet.</p>';
- const base=document.getElementById("aiLibraryBase");if(base)base.innerHTML='<div class="task">'+(escapeHTML(libRead(LIB_KEYS.base,"No AI resource has been published yet.")).replace(/\n/g,"<br>"))+'</div>';
- const studentCustom=libRead(LIB_KEYS.studentAI,"");const mentorCustom=libRead(LIB_KEYS.mentorAI,"");
+ const displayLibraryValue=value=>{if(value==null)return "";if(typeof value==="string")return value;if(typeof value==="number"||typeof value==="boolean")return String(value);try{return JSON.stringify(value,null,2);}catch{return String(value);}};
+ const base=document.getElementById("aiLibraryBase");if(base)base.innerHTML='<div class="task">'+(escapeHTML(displayLibraryValue(libRead(LIB_KEYS.base,"No AI resource has been published yet."))).replace(/\n/g,"<br>"))+'</div>';
+ const studentCustom=displayLibraryValue(libRead(LIB_KEYS.studentAI,""));const mentorCustom=displayLibraryValue(libRead(LIB_KEYS.mentorAI,""));
  const sc=document.getElementById("studentAICustom");if(sc&&document.activeElement!==sc)sc.value=studentCustom;
  const mc=document.getElementById("mentorAICustom");if(mc&&document.activeElement!==mc)mc.value=mentorCustom;
  const review=document.getElementById("mentorStudentAIVersion");if(review)review.textContent=studentCustom||"No student version submitted yet.";
