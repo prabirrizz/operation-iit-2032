@@ -2018,7 +2018,7 @@ async function generateSchoolChapterPack(role){
   status.textContent=error.message||"Could not generate the chapter study pack. Please try again.";
  }
 }
-async async function generateChapterExercises(role){
+async function generateChapterExercises(role){
  const student=role==='student',prefix=student?'student':'mentor',grade=Number(document.getElementById(prefix+'TextbookClass')?.value),subject=document.getElementById(prefix+'TextbookSubject')?.value||'',chapter=document.getElementById(prefix+'TextbookChapter')?.value.trim()||'';
  const status=document.getElementById(prefix+'ExerciseStatus'),root=document.getElementById(prefix+'ChapterExercises'),token=workspaceToken(role);
  if(!token){status.textContent='Please sign in again.';return;} if(!Number.isInteger(grade)||grade<7||grade>12||!subject||!chapter){status.textContent='Select class, subject and chapter first.';return;}
