@@ -71,10 +71,12 @@ export default async function handler(req, res) {
     }
 
     const educationalPrompt =
-      `Create a clear, age-appropriate school textbook illustration for Class ${grade}. ` +
-      `Subject matter: ${prompt}. Use a clean educational composition, uncluttered background, ` +
-      `clear visual structure, and avoid decorative text. If labels are requested, keep them short. ` +
-      `This is an illustration for learning, not an authoritative scientific diagram. `;
+      `Create one precise, age-appropriate educational visual for a Class ${grade} learner. ` +
+      `Learning brief: ${prompt}. Show the actual objects, stages, relationships or real-world situation needed to understand this exact topic; do not substitute a generic science illustration. ` +
+      `Use a clean textbook/editorial illustration style, clear visual hierarchy, a plain uncluttered background and a composition that makes the concept easy to inspect. ` +
+      `Do not render words, captions, labels, letters, numbers, pseudo-text, logos or watermarks; the website will provide the written explanation separately. ` +
+      `Avoid decorative filler, unrelated objects, invented apparatus, inaccurate anatomy, impossible geometry and misleading scientific details. ` +
+      `When the topic is abstract, use a simple visual analogy grounded in the supplied learning brief. This is a supporting illustration, not an authoritative labelled diagram.`;
 
     const imageUrl = new URL(
       "https://gen.pollinations.ai/image/" + encodeURIComponent(educationalPrompt)
