@@ -425,7 +425,7 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
    <p class="muted">Tasks are grouped by subject and chapter from your mentor-approved yearly plan. Tick each task as you finish it.</p>
    <div class="grid"><div class="card"><div class="small">TASKS COMPLETED</div><div class="metric" id="checklistDone">0</div></div><div class="card"><div class="small">TOTAL TASKS</div><div class="metric" id="checklistTotal">0</div></div><div class="card"><div class="small">CHAPTER PROGRESS</div><div class="metric" id="checklistChapters">0%</div></div></div>
    <div class="bar"><span id="checklistProgressBar"></span></div>
-   <div id="checklist"></div>
+   <div class="checklist-items"></div>
   </div>
  </div>
 
@@ -964,7 +964,7 @@ function studentTab(id,button){
 function buildChecklist(){
  const root=document.getElementById("checklist");if(!root)return;
  // The outer panel owns the section; render tasks in its dedicated child.
- const list=root.querySelector("#checklist > #checklist")||root.querySelector(".checklist-items");
+ const list=root.querySelector(".checklist-items");
  const target=list||root;
  target.replaceChildren();
  const grade=plannerVerifiedClass(),plan=getPublishedYearPlan();
