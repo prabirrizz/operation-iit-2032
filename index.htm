@@ -387,7 +387,9 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
  <div class="nav">
   <button class="active" onclick="studentTab('overview',this)">OVERVIEW</button>
   <button onclick="studentTab('syllabus',this)">SYLLABUS</button>
+  <button onclick="studentTab('checklist',this)">CHAPTER CHECKLIST</button>
   <button onclick="studentTab('planner',this)">YEARLY PLAN</button>
+  <button onclick="studentTab('examPrep',this)">EXAM PREPARATION</button>
   <button onclick="studentTab('studyai',this)">AIMAGEGEG AI</button>
   <button onclick="studentTab('studentDiagramStudio',this)">STUDY DIAGRAM MAKER</button>
    <button onclick="studentTab('studentNotes',this)">MY NOTES</button>
@@ -416,6 +418,30 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
   </div>
  </div>
 
+ <div id="checklist" class="student-tab hidden section">
+  <div class="panel">
+   <div class="eyebrow">CHAPTER-BY-CHAPTER TRACKER</div>
+   <h2>MY STUDY CHECKLIST</h2>
+   <p class="muted">Tasks are grouped by subject and chapter from your mentor-approved yearly plan. Tick each task as you finish it.</p>
+   <div class="grid"><div class="card"><div class="small">TASKS COMPLETED</div><div class="metric" id="checklistDone">0</div></div><div class="card"><div class="small">TOTAL TASKS</div><div class="metric" id="checklistTotal">0</div></div><div class="card"><div class="small">CHAPTER PROGRESS</div><div class="metric" id="checklistChapters">0%</div></div></div>
+   <div class="bar"><span id="checklistProgressBar"></span></div>
+   <div id="checklist"></div>
+  </div>
+ </div>
+
+ <div id="examPrep" class="student-tab hidden section">
+  <div class="panel">
+   <div class="eyebrow">EXAM COMMAND CENTER</div>
+   <h2>EXAM PREPARATION</h2>
+   <p class="muted">Add your exams and the exact chapters included. Get a countdown and chapter-wise preparation milestones.</p>
+   <section id="studentExamPanel" class="task">
+    <h3>ADD AN EXAM</h3>
+    <div class="input-tools"><input id="studentExamSubject" placeholder="Subject / paper name"><input id="studentExamDate" type="date"><input id="studentExamSyllabus" placeholder="Chapters / units included (optional)"><button type="button" class="primary" onclick="addStudentExamDate()">ADD EXAM DATE</button></div>
+    <p id="studentExamStatus" class="notice" aria-live="polite"></p><div id="studentExamList"></div>
+   </section>
+  </div>
+ </div>
+
 <div id="syllabus" class="student-tab hidden section">
   <div class="panel">
    <h2>CBSE / NCERT SYLLABUS EXPLORER</h2>
@@ -432,8 +458,7 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
    <div class="eyebrow">SHARED ACADEMIC ROADMAP</div>
    <h2>MY YEARLY PLANNER</h2>
    <p class="muted">Your mentor's published plan for your verified class. The academic year runs from 1 April through 1 March. You can view the plan and mark tasks complete; only your mentor can change it.</p>
-   <button type="button" class="secondary" onclick="toggleExamDates()">📅 EXAM DATES & PREPARATION</button>
-   <section id="studentExamPanel" class="task hidden" style="margin-top:12px"><h3>YOUR EXAM CALENDAR</h3><p class="small muted">Add each exam date and subject. The planner will show a preparation countdown for every exam.</p><div class="input-tools"><input id="studentExamSubject" placeholder="Subject / paper name"><input id="studentExamDate" type="date"><input id="studentExamSyllabus" placeholder="Chapters / units included (optional)"><button type="button" class="primary" onclick="addStudentExamDate()">ADD EXAM DATE</button></div><p id="studentExamStatus" class="notice" aria-live="polite"></p><div id="studentExamList"></div></section>
+   <button type="button" class="secondary" onclick="studentTab('examPrep')">📅 OPEN EXAM PREPARATION</button>
    <p id="dailyPlannerClass" class="notice">Loading your verified class…</p>
    <div class="planner-toolbar"><label for="studentPlanMonth">MONTH</label><select id="studentPlanMonth" onchange="renderStudentYearPlanner()"></select></div>
    <div class="planner-view-switch" role="group" aria-label="Planner view"><button type="button" id="studentPlanCalendarButton" class="active" onclick="setStudentPlannerView('calendar')">MONTH CALENDAR</button><button type="button" id="studentPlanListButton" onclick="setStudentPlannerView('list')">DAILY TASK LIST</button></div>
@@ -931,47 +956,53 @@ function studentTab(id,button){
  if(button)button.classList.add("active");
  if(id==="studyai")openAIWorkspace("student");
  if(id==="planner"){renderStudentYearPlanner();syncStudentWorkspace();}
+ if(id==="checklist")buildChecklist();
+ if(id==="examPrep")renderExamSchedule("student");
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
 function buildChecklist(){
  const root=document.getElementById("checklist");if(!root)return;
- root.replaceChildren();
+ // The outer panel owns the section; render tasks in its dedicated child.
+ const list=root.querySelector("#checklist > #checklist")||root.querySelector(".checklist-items");
+ const target=list||root;
+ target.replaceChildren();
  const grade=plannerVerifiedClass(),plan=getPublishedYearPlan();
  if(!grade||!plan||!plan.approved||Number(plan.grade)!==grade||!Array.isArray(plan.days)){
-  const note=document.createElement("p");note.className="muted";
-  note.textContent="Your chapter-based checklist will appear here when your mentor publishes your CBSE yearly planner. It will use the actual lessons and activities in that plan.";
-  root.appendChild(note);updateProgress();return;
+  const note=document.createElement("p");note.className="muted";note.textContent="Your chapter-wise checklist appears after your mentor publishes the yearly plan.";target.appendChild(note);updateProgress();return;
  }
- const progress=getYearPlanProgress(),groups=new Map();
+ const progress=getYearPlanProgress(),groups=new Map(),chapterSet=new Set();
  (plan.days||[]).forEach(day=>(day.tasks||[]).forEach((task,index)=>{
-  const subject=String(task.subject||"Other");
-  if(!groups.has(subject))groups.set(subject,[]);
-  groups.get(subject).push({day,index,task});
+  const subject=String(task.subject||"Other"),chapter=String(task.chapter||task.topic||task.subtopic||"Chapter not specified");
+  if(!groups.has(subject))groups.set(subject,new Map());
+  const chapters=groups.get(subject);if(!chapters.has(chapter))chapters.set(chapter,[]);
+  chapters.get(chapter).push({day,index,task});chapterSet.add(subject+"::"+chapter);
  }));
- if(!groups.size){const note=document.createElement("p");note.className="muted";note.textContent="The published planner has no learning activities yet. Ask your mentor to regenerate it with chapter-specific tasks.";root.appendChild(note);updateProgress();return;}
- const intro=document.createElement("p");intro.className="small muted";
- intro.textContent="This checklist is built from your mentor-approved CBSE planner. Every item is tied to a scheduled lesson, chapter or application task—not a generic 'revise' reminder.";
- root.appendChild(intro);
- groups.forEach((items,subject)=>{
-  const section=document.createElement("section");section.className="task";
-  const title=document.createElement("h3");title.textContent=subject;section.appendChild(title);
-  items.forEach(({day,index,task})=>{
-   const key=day.date+"__"+index,checked=!!progress[key];
-   const label=document.createElement("label");label.style.display="flex";label.style.alignItems="flex-start";label.style.gap="9px";
-   const check=document.createElement("input");check.type="checkbox";check.checked=checked;check.style.marginTop="3px";
-   check.addEventListener("change",()=>saveStudentPlanProgress(day.date,index,check.checked));
-   const copy=document.createElement("span");copy.style.display="block";
-   const detail=document.createElement("strong");detail.textContent=String(task.title||"Scheduled learning task");
-   const meta=document.createElement("small");meta.className="small";meta.style.display="block";
-   meta.textContent=new Date(day.date+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})+" · "+String(task.kind||"learning").replace(/-/g," ");
-   copy.append(detail,meta);label.append(check,copy);section.appendChild(label);
+ let total=0,done=0;
+ groups.forEach((chapters,subject)=>{
+  const subjectSection=document.createElement("section");subjectSection.className="task";
+  const subjectTitle=document.createElement("h3");subjectTitle.textContent=subject;subjectSection.appendChild(subjectTitle);
+  chapters.forEach((items,chapter)=>{
+   const chapterBlock=document.createElement("div");chapterBlock.className="task";
+   const heading=document.createElement("h4");heading.textContent=chapter;chapterBlock.appendChild(heading);
+   items.forEach(({day,index,task})=>{
+    total++;const key=day.date+"__"+index,checked=!!progress[key];if(checked)done++;
+    const label=document.createElement("label");label.style.display="flex";label.style.alignItems="flex-start";label.style.gap="10px";label.style.margin="9px 0";
+    const check=document.createElement("input");check.type="checkbox";check.checked=checked;check.style.marginTop="4px";
+    check.addEventListener("change",()=>{saveStudentPlanProgress(day.date,index,check.checked);buildChecklist();});
+    const copy=document.createElement("span");const title=document.createElement("strong");title.textContent=String(task.title||task.subtopic||"Learning task");
+    const meta=document.createElement("small");meta.className="small muted";meta.style.display="block";meta.textContent=formatPlanDate(day.date)+" · "+String(task.kind||"practice").replace(/-/g," ");
+    copy.append(title,meta);label.append(check,copy);chapterBlock.appendChild(label);
+   });
+   subjectSection.appendChild(chapterBlock);
   });
-  root.appendChild(section);
+  target.appendChild(subjectSection);
  });
+ const pct=total?Math.round(done/total*100):0;
+ const doneEl=document.getElementById("checklistDone"),totalEl=document.getElementById("checklistTotal"),chapterEl=document.getElementById("checklistChapters"),bar=document.getElementById("checklistProgressBar");
+ if(doneEl)doneEl.textContent=String(done);if(totalEl)totalEl.textContent=String(total);if(chapterEl)chapterEl.textContent=pct+"%";if(bar)bar.style.width=pct+"%";
  updateProgress();
 }
-
 function getExamSchedule(){try{const value=JSON.parse(localStorage.getItem("oii_exam_schedule")||"[]");return Array.isArray(value)?value:[];}catch{return [];}}
 function renderExamSchedule(role){
  const root=document.getElementById(role==="mentor"?"mentorExamList":"studentExamList");if(!root)return;
