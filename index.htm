@@ -499,6 +499,17 @@ footer{border-top:1px solid rgba(59,74,50,.5)}
 .ai-fullscreen .ai-chat-main{padding-bottom:112px!important}
 @media(max-width:760px){.ai-fullscreen .ai-composer-area{left:12px!important;bottom:8px!important;width:calc(100vw - 24px)!important}.ai-fullscreen .ai-chat-main{padding-bottom:108px!important}}
 
+
+/* Chat composer visibility fix: reserve a visible, fixed input dock in fullscreen chat */
+.ai-fullscreen .ai-chat-main{height:100%!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;box-sizing:border-box!important}
+.ai-fullscreen .ai-chat-topline{flex:0 0 54px!important}
+.ai-fullscreen .ai-chat-thread{flex:1 1 auto!important;min-height:0!important;padding-bottom:120px!important}
+.ai-fullscreen .ai-composer-area{display:block!important;visibility:visible!important;opacity:1!important;position:absolute!important;z-index:25!important;left:24px!important;right:24px!important;bottom:10px!important;width:auto!important;max-width:900px!important;margin:0 auto!important;flex:none!important;padding:8px 0 4px!important;background:linear-gradient(180deg,transparent,var(--bg) 18%)!important}
+.ai-fullscreen .ai-composer-wrap{display:flex!important;visibility:visible!important;min-height:62px!important}
+.ai-fullscreen .ai-chat-composer{display:block!important;visibility:visible!important;opacity:1!important;color:var(--text)!important;min-width:0!important}
+.ai-fullscreen .ai-composer-area .ai-chat-hint{display:block!important;visibility:visible!important}
+@media(max-width:760px){.ai-fullscreen .ai-composer-area{left:10px!important;right:10px!important;bottom:6px!important}.ai-fullscreen .ai-chat-thread{padding-bottom:118px!important}}
+
 </style>
 </head>
 <body>
@@ -1630,8 +1641,12 @@ function formatAcademicReply(value){
  const inline=(v)=>escapeAcademicHTML(v).replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/__(.*?)__/g,"<strong>$1</strong>").replace(/\*(.*?)\*/g,"<em>$1</em>").replace(/_(.*?)_/g,"<em>$1</em>").replace(/\x60([^ \x60][^\x60]*?)\x60/g,"$1").replace(/\x60/g,"").replace(/[#*_~]/g,"").replace(/\s+[—–―]\s+/g," ").trim();
  const flushParagraph=()=>{if(paragraph.length){blocks.push("<p>"+paragraph.join(" ")+"</p>");paragraph=[];}};
  const flushList=()=>{if(list.length){blocks.push("<"+listType+">"+list.map(item=>"<li>"+inline(item)+"</li>").join("")+"</"+listType+">");list=[];listType="";}};
+ const flushTable=(rows)=>{flushParagraph();flushList();if(rows.length){const cells=rows.map(row=>row.trim().replace(/^\||\|$/g,"").split("|").map(cell=>cell.trim()));const usable=cells.filter(row=>!row.every(cell=>/^:?-{3,}:?$/.test(cell)));if(usable.length){const head=usable.shift();blocks.push("<div class='ai-table-wrap'><table class='ai-markdown-table'><thead><tr>"+head.map(cell=>"<th>"+inline(cell)+"</th>").join("")+"</tr></thead><tbody>"+usable.map(row=>"<tr>"+head.map((_,i)=>"<td>"+inline(row[i]||"")+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>");}}};
+ let tableRows=[];
  for(let raw of lines){
   let line=raw.trim();
+  if(line.includes("|")&&line.split("|").length>=3){tableRows.push(line);continue;}
+  if(tableRows.length){flushTable(tableRows);tableRows=[];}
   if(!line){flushParagraph();flushList();continue;}
   if(/^(?:[-–—―]{2,}|\*{3,}|_{3,})$/.test(line)){flushParagraph();flushList();continue;}
   const heading=line.match(/^#{1,6}\s+(.+)$/);
@@ -1640,6 +1655,7 @@ function formatAcademicReply(value){
   if(bullet||numbered){flushParagraph();const type=bullet?"ul":"ol";if(listType&&listType!==type)flushList();listType=type;list.push(bullet?bullet[1]:numbered[1]);continue;}
   flushList();line=line.replace(/^\s*#{1,6}\s*/,"").replace(/^\s*>\s?/,"");paragraph.push(inline(line));
  }
+ if(tableRows.length)flushTable(tableRows);
  flushParagraph();flushList();return blocks.join("");
 }
 function aiChatKey(mode){return mode==="mentor"?mentorStudentStorageKey("oii_lib_ai_mentor"):"oii_lib_ai_student";}
