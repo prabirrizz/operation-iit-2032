@@ -738,7 +738,7 @@ input[type=checkbox]:disabled{opacity:.5;cursor:not-allowed}
   <p id="mentorTextbookStatus" class="notice" aria-live="polite">Select all three fields to begin.</p>
   <div class="input-tools"><a id="mentorLearnCBSELink" class="secondary tool-button" href="https://www.learncbse.in/" target="_blank" rel="noopener">OPEN LEARNCBSE REFERENCE</a></div>
   <div id="mentorTextbookLinks" class="task ai-response" aria-live="polite"></div>
-  <h3>ORIGINAL PRACTICE EXERCISES</h3><button type="button" class="primary wide" onclick="generateChapterExercises('mentor')">GENERATE 3 EXERCISE SETS</button>
+  <h3>ORIGINAL PRACTICE EXERCISES</h3><p class="small muted">Choose how many questions to generate in each difficulty level. Questions may include labelled diagrams, data tables and figures.</p><label for="mentorExerciseQuestionCount">QUESTIONS PER LEVEL</label><input id="mentorExerciseQuestionCount" type="number" min="1" max="15" step="1" value="5" inputmode="numeric" placeholder="Enter questions per level"><button type="button" class="primary wide" onclick="generateChapterExercises('mentor')">GENERATE PRACTICE EXERCISES</button>
   <p id="mentorExerciseStatus" class="notice" aria-live="polite"></p><div id="mentorChapterExercises"></div>
   <p class="small">LearnCBSE is an external reference. This site creates original explanations and questions; it does not reproduce full copyrighted textbook chapters.</p>
  </div>
@@ -2082,9 +2082,9 @@ async function generateChapterExercises(role){
  const student=role==='student',prefix=student?'student':'mentor',grade=Number(document.getElementById(prefix+'TextbookClass')?.value),subject=document.getElementById(prefix+'TextbookSubject')?.value||'',chapter=document.getElementById(prefix+'TextbookChapter')?.value.trim()||'';
  const status=document.getElementById(prefix+'ExerciseStatus'),root=document.getElementById(prefix+'ChapterExercises'),token=workspaceToken(role);
  if(!token){status.textContent='Please sign in again.';return;} if(!Number.isInteger(grade)||grade<7||grade>12||!subject||!chapter){status.textContent='Select class, subject and chapter first.';return;}
- status.textContent='Creating three original exercise sets...';root.replaceChildren();
+ status.textContent='Creating '+questionCount+' questions at each of three difficulty levels...';root.replaceChildren();
  try{
-  const response=await fetch('/api/study-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({task:'chapter_exercises',message:'Subject: '+subject+'; chapter: '+chapter,grade,subject,mode:role,stream:grade>=11?(localStorage.getItem('student_stream')||''):''})});
+  const response=await fetch('/api/study-ai',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({task:'chapter_exercises',message:'Subject: '+subject+'; chapter: '+chapter+'; create '+questionCount+' questions in EACH of the three levels.',question_count:questionCount,grade,subject,mode:role,stream:grade>=11?(localStorage.getItem('student_stream')||''):''})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not create exercises.');
   let parsed;
   try{
@@ -2099,15 +2099,15 @@ async function generateChapterExercises(role){
    if(start<0||end<0)throw new Error('Missing JSON object');
    parsed=JSON.parse(raw.slice(start,end));
   }catch(parseError){console.warn('Chapter exercise JSON parse failed:',parseError);throw new Error('The exercise generator returned an incomplete or invalid response. Please generate the exercise again.');}
-  if(!Array.isArray(parsed.sets)||parsed.sets.length!==3||parsed.sets.some(set=>!Array.isArray(set.questions)||set.questions.length!==5))throw new Error('The exercise sets were incomplete. Please generate them again.');
+  if(!Array.isArray(parsed.sets)||parsed.sets.length!==3||parsed.sets.some(set=>!Array.isArray(set.questions)||set.questions.length!==questionCount))throw new Error('The exercise sets were incomplete. Please generate them again.');
   parsed.sets.forEach((set,setIndex)=>{
    const card=document.createElement('section');card.className='task';const heading=document.createElement('h3');heading.textContent=set.title||('Exercise '+(setIndex+1));card.appendChild(heading);
-   (set.questions||[]).forEach((q,qIndex)=>{const label=document.createElement('label');label.textContent=(qIndex+1)+'. '+String(q.question||'Question');const answer=document.createElement('textarea');answer.rows=2;answer.dataset.questionId=String(q.id||qIndex+1);answer.placeholder='Write your answer here...';const answerKey='oii_chapter_answer_'+grade+'_'+subject+'_'+chapter+'_'+setIndex+'_'+qIndex+'_'+role;answer.value=localStorage.getItem(answerKey)||'';answer.addEventListener('input',()=>localStorage.setItem(answerKey,answer.value));card.append(label,answer);});
+   (set.questions||[]).forEach((q,qIndex)=>{const label=document.createElement('label');label.textContent=(qIndex+1)+'. '+String(q.question||'Question');card.appendChild(label);if(q.diagram){const diagram=document.createElement('pre');diagram.className='task exercise-diagram';diagram.setAttribute('aria-label','Question diagram');diagram.textContent=String(q.diagram);card.appendChild(diagram);}const answer=document.createElement('textarea');answer.rows=2;answer.dataset.questionId=String(q.id||qIndex+1);answer.placeholder='Write your answer here...';const answerKey='oii_chapter_answer_'+grade+'_'+subject+'_'+chapter+'_'+setIndex+'_'+qIndex+'_'+role;answer.value=localStorage.getItem(answerKey)||'';answer.addEventListener('input',()=>localStorage.setItem(answerKey,answer.value));card.append(answer);});
    const doneKey='oii_chapter_exercise_done_'+grade+'_'+subject+'_'+chapter+'_'+setIndex+'_'+role;
    const doneButton=document.createElement('button');doneButton.type='button';doneButton.className='secondary';doneButton.textContent=localStorage.getItem(doneKey)==='1'?'COMPLETED ✓':'MARK EXERCISE COMPLETE';doneButton.addEventListener('click',()=>{const done=localStorage.getItem(doneKey)==='1';localStorage.setItem(doneKey,done?'0':'1');doneButton.textContent=done?'MARK EXERCISE COMPLETE':'COMPLETED ✓';});
    const check=document.createElement('button');check.type='button';check.className='primary';check.textContent='CHECK THIS EXERCISE';check.addEventListener('click',()=>checkChapterExercise(role,set,card,grade,subject,chapter));card.append(doneButton,check);root.appendChild(card);
   });
-  status.textContent='Three exercise sets are ready. Complete them in order or choose the level you want to practise.';
+  status.textContent='Three levels are ready with '+questionCount+' questions each ('+(questionCount*3)+' questions total). Complete them in order or choose the level you want to practise.';
  }catch(error){status.textContent=error.message||'Exercise generation failed.';}
 }
 async function checkChapterExercise(role,set,card,grade,subject,chapter){
