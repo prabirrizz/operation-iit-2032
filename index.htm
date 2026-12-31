@@ -1092,8 +1092,11 @@ function initializeMentorPlannerMonths(){
 }
 function yearPlanMonthOptions(plan,selectId){
  const select=document.getElementById(selectId);if(!select)return;
- let months=[...new Set((plan?.days||[]).map(day=>String(day.date||"").slice(0,7)).filter(value=>/^\d{4}-\d{2}$/.test(value)))];
- if(!months.length&&Number.isInteger(Number(plan?.startYear))){months=Array.from({length:12},(_,i)=>{const d=new Date(Number(plan.startYear),3+i,1,12);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");});}
+ const startYear=Number(plan?.startYear);
+ // Always show the complete April–March academic year, even when a month has no sessions.
+ let months=Number.isInteger(startYear)&&startYear>2000
+  ?Array.from({length:12},(_,i)=>{const d=new Date(startYear,3+i,1,12);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");})
+  :[...new Set((plan?.days||[]).map(day=>String(day.date||"").slice(0,7)).filter(value=>/^\d{4}-\d{2}$/.test(value)))];
  const previous=select.value;
  select.innerHTML="";
  months.forEach(month=>{
